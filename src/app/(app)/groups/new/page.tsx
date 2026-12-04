@@ -17,7 +17,7 @@ export default async function NewGroupPage() {
 
   return (
     <>
-      <Link href="/groups" className="mb-3 inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href="/groups" className="mb-3 inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {t.group.back}
       </Link>
       <PageTitle>{t.groupForm.createTitle}</PageTitle>

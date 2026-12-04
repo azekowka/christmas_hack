@@ -26,7 +26,7 @@ export function WishlistItems({
       {items.map((item) => {
         const href = item.url ? safeHref(item.url) : null;
         return (
-          <li key={item.id} className="flex items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-200">
+          <li key={item.id} className="flex items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
             <span aria-hidden className="text-xl">🎁</span>
             <div className="min-w-0 flex-1">
               <p className="font-bold break-words">{item.title}</p>

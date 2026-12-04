@@ -30,7 +30,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {group.name}
       </Link>
       <PageTitle subtitle={`🔒 ${t.wishlist.subtitle}`}>{t.wishlist.title}</PageTitle>

@@ -62,7 +62,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
 
   return (
     <div className="space-y-4">
-      <Link href="/groups" className="inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href="/groups" className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {t.group.back}
       </Link>
 
@@ -77,7 +77,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
           </Badge>
           {isOrganizer ? <Badge tone="gold">👑 {t.common.organizer}</Badge> : null}
         </div>
-        <h1 className="font-display text-3xl leading-tight text-pine-800 sm:text-4xl">{group.name}</h1>
+        <h1 className="text-2xl leading-tight font-extrabold text-pine-900 sm:text-3xl">{group.name}</h1>
         {group.description ? <p className="mt-2 whitespace-pre-line text-muted">{group.description}</p> : null}
 
         <dl className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
@@ -319,7 +319,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
         <CardTitle icon="👥" action={<Badge tone="gray">{members.length}</Badge>}>
           {t.group.membersTitle}
         </CardTitle>
-        <ul className="divide-y divide-stone-200">
+        <ul className="divide-y divide-pine-900/8">
           {members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 py-2.5">
               <Avatar name={m.display_name} url={m.avatar_url} size={36} />

@@ -28,7 +28,7 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {group.name}
       </Link>
       <PageTitle>{t.settings.title}</PageTitle>
@@ -84,7 +84,7 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
           {t.settings.membersTitle} · {members.length}
         </CardTitle>
         {drawn ? <Alert className="mb-3">{t.settings.removeAfterDraw}</Alert> : null}
-        <ul className="divide-y divide-stone-200">
+        <ul className="divide-y divide-pine-900/8">
           {members.map((m) => (
             <li key={m.user_id} className="flex items-center gap-3 py-2.5">
               <Avatar name={m.display_name} url={m.avatar_url} size={36} />

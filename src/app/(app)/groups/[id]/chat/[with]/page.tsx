@@ -34,10 +34,10 @@ export default async function ChatPage({ params }: PageProps<"/groups/[id]/chat/
 
   return (
     <div>
-      <Link href={`/groups/${id}`} className="mb-3 inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href={`/groups/${id}`} className="mb-3 inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {group.name}
       </Link>
-      <div className="mb-4 flex items-center gap-3 rounded-3xl bg-white/10 p-3 text-white ring-1 ring-white/15">
+      <div className="mb-4 flex items-center gap-3 rounded-2xl bg-snow p-3 shadow-(--shadow-card) ring-1 ring-pine-900/5">
         {counterpart === "recipient" && recipient ? (
           <Avatar name={recipient.display_name} url={recipient.avatar_url} size={44} />
         ) : revealedSanta ? (
@@ -46,15 +46,15 @@ export default async function ChatPage({ params }: PageProps<"/groups/[id]/chat/
           <SantaAvatar size={44} />
         )}
         <div className="min-w-0">
-          <p className="text-xs font-bold text-gold-400">
+          <p className="text-xs font-semibold text-berry-600">
             {counterpart === "recipient" ? t.chat.withRecipient : t.chat.withSanta}
           </p>
-          <h1 className="truncate text-lg leading-tight font-extrabold">
+          <h1 className="truncate text-lg leading-tight font-extrabold text-pine-900">
             {counterpart === "recipient"
               ? recipient?.display_name
               : (revealedSanta?.display_name ?? t.chat.santaName)}
           </h1>
-          <p className="mt-0.5 text-xs text-white/70">
+          <p className="mt-0.5 text-xs text-muted">
             🔒{" "}
             {counterpart === "recipient"
               ? fmt(t.chat.hintAsSanta, { name: recipient?.display_name ?? "" })

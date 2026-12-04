@@ -43,7 +43,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-white/80 hover:text-white">
+      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
         ← {group.name}
       </Link>
 
@@ -51,7 +51,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         <p className="text-sm font-bold text-berry-600">{t.recipient.title}</p>
         <div className="mt-3 flex flex-col items-center gap-2">
           <Avatar name={recipient.display_name} url={recipient.avatar_url} size={84} />
-          <h1 className="font-display text-4xl text-pine-800">{recipient.display_name}</h1>
+          <h1 className="text-3xl font-extrabold text-pine-900">{recipient.display_name}</h1>
           <p className="text-sm text-muted">
             {fmt(t.recipient.budgetHint, { budget: formatMoney(group.budget, group.currency) })}
           </p>

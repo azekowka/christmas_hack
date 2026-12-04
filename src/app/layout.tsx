@@ -1,23 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Lobster, Nunito } from "next/font/google";
+import { Onest } from "next/font/google";
 import { Snowfall } from "@/components/snowfall";
 import { I18nProvider } from "@/i18n/client";
 import { getDictionary } from "@/i18n";
 import { getLocale } from "@/i18n/server";
 import "./globals.css";
 
-const nunito = Nunito({
-  variable: "--font-nunito",
-  subsets: ["latin", "cyrillic", "cyrillic-ext"],
-  display: "swap",
-});
-
-const lobster = Lobster({
-  variable: "--font-lobster",
-  weight: "400",
-  subsets: ["latin", "cyrillic", "cyrillic-ext"],
-  display: "swap",
-});
+const onest = Onest({ variable: "--font-onest", subsets: ["latin", "cyrillic"], display: "swap" });
 
 const t = getDictionary();
 
@@ -25,11 +14,11 @@ export const metadata: Metadata = {
   title: { default: t.meta.title, template: `%s · ${t.brand}` },
   description: t.meta.description,
   applicationName: t.brand,
-  appleWebApp: { capable: true, title: t.brand, statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: t.brand, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b2318",
+  themeColor: "#b9dafe",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -38,7 +27,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${nunito.variable} ${lobster.variable} antialiased`}>
+    <html lang={locale} className={`${onest.variable} antialiased`}>
       <body className="font-sans">
         <Snowfall />
         <I18nProvider dict={getDictionary(locale)} locale={locale}>

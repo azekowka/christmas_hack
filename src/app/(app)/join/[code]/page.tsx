@@ -35,7 +35,7 @@ export default async function JoinPage({ params }: PageProps<"/join/[code]">) {
           </>
         ) : (
           <>
-            <h1 className="mt-1 font-display text-4xl text-pine-800">{preview.name}</h1>
+            <h1 className="mt-1 text-3xl font-extrabold text-pine-900">{preview.name}</h1>
             <p className="mt-1 text-sm text-muted">{fmt(t.join.organizer, { name: preview.organizer_name })}</p>
             <ul className="my-5 grid gap-2 text-left text-sm">
               <li className="flex items-center gap-2 rounded-2xl bg-pine-50 px-3 py-2">

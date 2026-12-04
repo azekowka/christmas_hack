@@ -80,7 +80,7 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
   return (
     <div className="flex min-h-[60dvh] flex-col">
       <div className="flex-1 space-y-2 pb-4" aria-live="polite">
-        {messages.length === 0 ? <p className="py-10 text-center text-white/70">{emptyText}</p> : null}
+        {messages.length === 0 ? <p className="py-10 text-center text-muted">{emptyText}</p> : null}
         {messages.map((m) => {
           const mine = m.sender_side === as;
           const isSanta = m.sender_side === "santa";
@@ -88,8 +88,8 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
             <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
               <div
                 className={
-                  "max-w-[85%] rounded-3xl px-4 py-2.5 shadow-md " +
-                  (mine ? "rounded-br-md bg-berry-500 text-white" : "rounded-bl-md bg-snow text-ink")
+                  "max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm " +
+                  (mine ? "rounded-br-md bg-berry-500 text-white" : "rounded-bl-md bg-snow text-ink ring-1 ring-pine-900/5")
                 }
               >
                 {!mine ? (
@@ -98,7 +98,7 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
                   </p>
                 ) : null}
                 <p className="break-words whitespace-pre-wrap">{m.body}</p>
-                <p className={"mt-1 text-right text-[11px] " + (mine ? "text-white/70" : "text-muted")}>
+                <p className={"mt-1 text-right text-[11px] tabular-nums " + (mine ? "text-white/75" : "text-muted")}>
                   {m.id.startsWith("temp-") ? "…" : <LocalTime iso={m.created_at} />}
                 </p>
               </div>
@@ -108,7 +108,7 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-pine-950 via-pine-950/95 to-transparent px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-frost via-frost/95 to-transparent px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {error ? (
           <Alert tone="error" className="mb-2">
             {error}
@@ -137,7 +137,7 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
             rows={1}
             maxLength={2000}
             placeholder={t.chat.placeholder}
-            className="max-h-36 min-h-12 flex-1 resize-none rounded-3xl border-0 bg-white px-4 py-3 text-[16px] shadow-lg ring-1 ring-stone-300 focus:ring-2 focus:ring-gold-500 focus:outline-none"
+            className="max-h-36 min-h-12 flex-1 resize-none rounded-2xl border-0 bg-white px-4 py-3 text-[16px] shadow-sm ring-1 ring-pine-900/15 focus:ring-2 focus:ring-pine-600 focus:outline-none"
           />
           <button
             type="submit"

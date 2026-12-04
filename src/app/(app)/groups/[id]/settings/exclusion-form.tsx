@@ -21,7 +21,7 @@ export function ExclusionForm({
           {members.map((m) => (
             <label
               key={m.user_id}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-2.5 ring-1 ring-stone-200 transition has-[:checked]:bg-berry-50 has-[:checked]:ring-2 has-[:checked]:ring-berry-500"
+              className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-2.5 ring-1 ring-pine-900/10 transition-[background-color,box-shadow] duration-150 has-[:checked]:bg-berry-50 has-[:checked]:ring-2 has-[:checked]:ring-berry-500"
             >
               <input type="checkbox" name="members" value={m.user_id} className="size-5 accent-berry-500" />
               <Avatar name={m.display_name} url={m.avatar_url} size={30} />
