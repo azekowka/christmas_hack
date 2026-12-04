@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "assignments": {
                   Row: {
-                    "created_at": string,"gift_bought_at": string | null,"gift_received_at": string | null,"giver_id": string,"group_id": string,"id": string,"receiver_id": string,"recipient_last_read_at": string,"revealed_at": string | null,"santa_last_read_at": string
+                    "created_at": string,"delivery_note": string | null,"gift_bought_at": string | null,"gift_photo_path": string | null,"gift_received_at": string | null,"gift_sent_at": string | null,"giver_id": string,"group_id": string,"id": string,"pickup_code": string | null,"receiver_id": string,"recipient_last_read_at": string,"revealed_at": string | null,"santa_last_read_at": string,"thanks_at": string | null,"thanks_message": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id": string,"group_id": string,"id"?: string,"receiver_id": string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
+                    "created_at"?: string,"delivery_note"?: string | null,"gift_bought_at"?: string | null,"gift_photo_path"?: string | null,"gift_received_at"?: string | null,"gift_sent_at"?: string | null,"giver_id": string,"group_id": string,"id"?: string,"pickup_code"?: string | null,"receiver_id": string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string,"thanks_at"?: string | null,"thanks_message"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id"?: string,"group_id"?: string,"id"?: string,"receiver_id"?: string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
+                    "created_at"?: string,"delivery_note"?: string | null,"gift_bought_at"?: string | null,"gift_photo_path"?: string | null,"gift_received_at"?: string | null,"gift_sent_at"?: string | null,"giver_id"?: string,"group_id"?: string,"id"?: string,"pickup_code"?: string | null,"receiver_id"?: string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string,"thanks_at"?: string | null,"thanks_message"?: string | null
                   }
                   Relationships: [
                     {
@@ -50,6 +50,26 @@ isOneToOne: true
     },{
       foreignKeyName: "assignments_group_id_receiver_id_fkey"
       columns: ["group_id","receiver_id"]
+isOneToOne: true
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    }
+                  ]
+                },"delivery_preferences": {
+                  Row: {
+                    "details": string | null,"group_id": string,"method": Database["public"]['Enums']["delivery_method"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "details"?: string | null,"group_id": string,"method"?: Database["public"]['Enums']["delivery_method"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "details"?: string | null,"group_id"?: string,"method"?: Database["public"]['Enums']["delivery_method"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "delivery_preferences_group_id_user_id_fkey"
+      columns: ["group_id","user_id"]
 isOneToOne: true
       referencedRelation: "group_members"
       referencedColumns: ["group_id","user_id"]
@@ -87,16 +107,48 @@ isOneToOne: false
       referencedColumns: ["group_id","user_id"]
     }
                   ]
-                },"group_members": {
+                },"group_invites": {
                   Row: {
-                    "group_id": string,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                    "accepted_at": string | null,"created_at": string,"email": string,"group_id": string,"id": string,"invited_by": string | null,"name": string | null,"send_count": number,"sent_at": string | null,"team": string | null,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "group_id": string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                    "accepted_at"?: string | null,"created_at"?: string,"email": string,"group_id": string,"id"?: string,"invited_by"?: string | null,"name"?: string | null,"send_count"?: number,"sent_at"?: string | null,"team"?: string | null,"user_id"?: string | null
                   }
                   Update: {
-                    "group_id"?: string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                    "accepted_at"?: string | null,"created_at"?: string,"email"?: string,"group_id"?: string,"id"?: string,"invited_by"?: string | null,"name"?: string | null,"send_count"?: number,"sent_at"?: string | null,"team"?: string | null,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "group_invites_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_invites_invited_by_fkey"
+      columns: ["invited_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "group_invites_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"group_members": {
+                  Row: {
+                    "group_id": string,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"team": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "group_id": string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"team"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "group_id"?: string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"team"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -126,6 +178,64 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"joint_gift_contributions": {
+                  Row: {
+                    "amount": number,"created_at": string,"gift_id": string,"paid_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"gift_id": string,"paid_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"gift_id"?: string,"paid_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "joint_gift_contributions_gift_id_fkey"
+      columns: ["gift_id"]
+isOneToOne: false
+      referencedRelation: "joint_gifts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "joint_gift_contributions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"joint_gifts": {
+                  Row: {
+                    "closed_at": string | null,"created_at": string,"created_by": string | null,"description": string | null,"for_user_id": string | null,"group_id": string,"id": string,"target_amount": number | null,"title": string,"url": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"for_user_id"?: string | null,"group_id": string,"id"?: string,"target_amount"?: number | null,"title": string,"url"?: string | null
+                  }
+                  Update: {
+                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string | null,"for_user_id"?: string | null,"group_id"?: string,"id"?: string,"target_amount"?: number | null,"title"?: string,"url"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "joint_gifts_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "joint_gifts_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "joint_gifts_group_id_for_user_id_fkey"
+      columns: ["group_id","for_user_id"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    }
                   ]
                 },"messages": {
                   Row: {
@@ -238,14 +348,25 @@ isOneToOne: true
               "data": Json,"display_name": string,"email": string,"email_notifications": boolean,"group_id": string,"locale": string,"notification_id": string,"type": string,"user_id": string
             }[]
                            },
+"claim_invites_to_send":
+{ Args: { "p_group_id": string,"p_ids"?: (string)[] }; Returns: {
+              "email": string,"id": string,"name": string
+            }[]
+                           },
 "commit_draw":
 { Args: { "p_group_id": string,"p_pairs": Json }; Returns: undefined
                            },
 "create_group":
 { Args: { "p_budget": number,"p_currency": string,"p_description"?: string,"p_draw_at": string,"p_exchange_date": string,"p_name": string,"p_timezone"?: string }; Returns: string
                            },
+"create_joint_gift":
+{ Args: { "p_description"?: string,"p_for_user_id"?: string,"p_group_id": string,"p_target_amount"?: number,"p_title": string,"p_url"?: string }; Returns: string
+                           },
 "delete_group":
 { Args: { "p_group_id": string }; Returns: undefined
+                           },
+"exclude_within_teams":
+{ Args: { "p_group_id": string }; Returns: number
                            },
 "get_group_progress":
 { Args: { "p_group_id": string }; Returns: Json
@@ -265,8 +386,11 @@ isOneToOne: true
                            },
 "get_reveals":
 { Args: { "p_group_id": string }; Returns: {
-              "giver_id": string,"receiver_id": string,"revealed_at": string
+              "gift_photo_path": string,"giver_id": string,"receiver_id": string,"revealed_at": string,"thanks_message": string
             }[]
+                           },
+"import_invites":
+{ Args: { "p_group_id": string,"p_rows": Json }; Returns: Json
                            },
 "join_group":
 { Args: { "p_code": string }; Returns: string
@@ -280,11 +404,17 @@ isOneToOne: true
 "mark_gift_received":
 { Args: { "p_group_id": string,"p_value": boolean }; Returns: undefined
                            },
+"mark_gift_sent":
+{ Args: { "p_group_id": string,"p_note"?: string,"p_sent": boolean }; Returns: undefined
+                           },
 "mark_thread_read":
 { Args: { "p_as": Database["public"]['Enums']["chat_side"],"p_group_id": string }; Returns: undefined
                            },
 "prepare_account_deletion":
 { Args: { "p_user_id": string }; Returns: undefined
+                           },
+"purge_expired_personal_data":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "queue_exchange_reminders":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -315,12 +445,21 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"send_thanks":
+{ Args: { "p_group_id": string,"p_message": string,"p_photo_path": string }; Returns: undefined
+                           },
+"set_contribution_paid":
+{ Args: { "p_gift_id": string,"p_paid": boolean,"p_user_id": string }; Returns: undefined
+                           },
+"set_member_team":
+{ Args: { "p_group_id": string,"p_team": string,"p_user_id": string }; Returns: undefined
+                           },
 "update_group":
 { Args: { "p_budget": number,"p_currency": string,"p_description"?: string,"p_draw_at": string,"p_exchange_date": string,"p_group_id": string,"p_name": string }; Returns: undefined
                            }
           }
           Enums: {
-            "chat_side": "santa"|"recipient","group_status": "open"|"drawn","member_role": "organizer"|"member"
+            "chat_side": "santa"|"recipient","delivery_method": "in_person"|"office"|"pickup_point"|"address","group_status": "open"|"drawn","member_role": "organizer"|"member"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -440,7 +579,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "chat_side": ["santa", "recipient"],"group_status": ["open", "drawn"],"member_role": ["organizer", "member"]
+            "chat_side": ["santa", "recipient"],"delivery_method": ["in_person", "office", "pickup_point", "address"],"group_status": ["open", "drawn"],"member_role": ["organizer", "member"]
           }
         }
 } as const

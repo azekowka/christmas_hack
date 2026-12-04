@@ -1,9 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { getT } from "@/i18n/server";
+import { LOCALES, type Locale } from "@/i18n";
+import { getLocale, getT } from "@/i18n/server";
 import { safeNext } from "@/lib/auth";
 import { serverEnv } from "@/lib/env";
 import type { ActionState } from "@/lib/errors";
@@ -40,8 +41,15 @@ export async function login(_: ActionState, formData: FormData): Promise<ActionS
   if (!parsed.success) return { error: t.errors.invalid_credentials };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { error: (t.errors as Record<string, string>)[authErrorKey(error)] ?? t.errors.unknown };
+
+  // the language chosen in the profile follows the user to this browser
+  const { data: profile } = await supabase.from("profiles").select("locale").eq("id", data.user.id).single();
+  const locale = profile?.locale as Locale | undefined;
+  if (locale && LOCALES.includes(locale)) {
+    (await cookies()).set("locale", locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  }
 
   redirect(safeNext(formData.get("next")));
 }
@@ -72,7 +80,7 @@ export async function register(_: ActionState, formData: FormData): Promise<Acti
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { display_name: parsed.data.name },
+      data: { display_name: parsed.data.name, locale: await getLocale() },
       emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });

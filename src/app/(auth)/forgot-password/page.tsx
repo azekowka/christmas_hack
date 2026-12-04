@@ -3,7 +3,9 @@ import { Card } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { ForgotForm } from "../forms";
 
-export const metadata: Metadata = { title: "Восстановление пароля" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).auth.forgotTitle };
+}
 
 export default async function ForgotPasswordPage() {
   const t = await getT();

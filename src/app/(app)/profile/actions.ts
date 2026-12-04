@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
 import { processEmailQueue } from "@/lib/notifications/email";
+import { removeGiftPhotos } from "@/lib/photos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const AVATAR_BUCKET = "avatars";
@@ -64,7 +65,7 @@ export async function removeAvatar(): Promise<ActionState> {
 /**
  * Deletes the account and all personal data:
  *  1. hands over / deletes the user's groups and repairs drawn pairs,
- *  2. removes avatar files,
+ *  2. removes avatar and gift photos,
  *  3. deletes the auth user — profile, wishlists, messages and
  *     notifications go with it via ON DELETE CASCADE.
  */
@@ -76,6 +77,9 @@ export async function deleteAccount(_: ActionState, formData: FormData): Promise
   }
 
   const admin = createAdminClient();
+  // photos of gifts I received (my pictures) go before the pairs are rebuilt
+  const { data: received } = await admin.from("assignments").select("id").eq("receiver_id", user.id);
+  await removeGiftPhotos((received ?? []).map((a) => a.id));
   const { error: prepError } = await admin.rpc("prepare_account_deletion", { p_user_id: user.id });
   if (prepError) {
     console.error("[delete-account] prepare failed", prepError.message);
