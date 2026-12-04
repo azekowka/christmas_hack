@@ -1,184 +1,211 @@
-# Миграция авторизации на Better Auth — архитектурный план
+# Миграция авторизации на Better Auth — архитектурный план (v2)
 
-> Цель: заменить Supabase Auth на **Better Auth** и дать четыре способа входа:
-> **e-mail + пароль**, **номер телефона (SMS OTP)**, **Telegram**, **Google**.
+> Цель: снести Supabase Auth и построить авторизацию на **Better Auth** с четырьмя способами входа:
+> **e-mail + пароль**, **номер телефона (код через Telegram Gateway)**, **Telegram**, **Google**.
 > Supabase остаётся базой данных, Storage и Realtime.
 
-Версии на 04.12.2026: `better-auth@1.7.29`, `better-auth-telegram@3.2.2` (peer: `better-auth >=1.7.17 <1.8`), `@better-auth/infra@0.4.34` (тут нужен ваш `BETTER_AUTH_API_KEY`).
+**Принятые решения**
+
+| Вопрос | Решение |
+|---|---|
+| Мост к Supabase | **Вариант A**: HS256 JWT, подписанный legacy JWT secret проекта |
+| Доставка кода для входа по телефону | **Telegram Gateway API** (`gatewayapi.telegram.org`), не SMS |
+| Существующие пользователи | **Нет**: старую авторизацию сносим целиком, без переноса данных |
+
+Версии на 04.12.2026: `better-auth@1.7.29`, `better-auth-telegram@3.2.2` (peer `better-auth >=1.7.17 <1.8`), `@better-auth/infra@0.4.34` (использует ваш `BETTER_AUTH_API_KEY`).
 
 ---
 
-## 0. Что есть сейчас (и что сломается)
+## 0. Что сейчас завязано на Supabase Auth
 
-| Где | Как устроено сейчас | Зависимость от Supabase Auth |
+| Где | Что | Судьба |
 |---|---|---|
-| `src/app/(auth)/actions.ts` | `signInWithPassword`, `signUp`, `resetPasswordForEmail`, `updateUser`, `signOut` | полная |
-| `src/app/auth/callback/route.ts` | `exchangeCodeForSession` / `verifyOtp` для ссылок из писем | полная |
-| `src/lib/supabase/proxy.ts` + `src/proxy.ts` | обновляет cookie сессии, `getClaims()`, редирект на `/login` | полная |
-| `src/lib/auth.ts` | `getCurrentUser` → `supabase.auth.getUser()`, `requireUser` | полная |
-| `src/lib/supabase/{server,client}.ts` | клиент с cookie-сессией Supabase; Realtime через `realtime.setAuth()` | JWT Supabase |
-| **Postgres: RLS + ~25 SECURITY DEFINER RPC** | везде `auth.uid()` | **JWT (`sub`)** |
-| Storage-политики (`avatars`, `gift-photos`) | `auth.uid()` в пути | JWT (`sub`) |
-| `profiles.id` → `auth.users(id)`, `groups.created_by` → `auth.users(id)` | FK | таблица `auth.users` |
-| `private.handle_new_user()` | триггер `after insert on auth.users` создаёт профиль | таблица `auth.users` |
-| `claim_email_batch` | берёт e-mail из `auth.users` | таблица `auth.users` |
-| `profile/actions.ts → deleteAccount` | `admin.auth.admin.deleteUser` | Admin API |
-| `tests/db/security.test.ts` | `admin.auth.admin.createUser` + `signInWithPassword` | Admin API |
+| `src/app/(auth)/actions.ts` | `signInWithPassword`, `signUp`, `resetPasswordForEmail`, `updateUser`, `signOut` | переписать |
+| `src/app/auth/callback/route.ts` | `exchangeCodeForSession` / `verifyOtp` | удалить |
+| `src/lib/supabase/proxy.ts`, `src/proxy.ts` | cookie Supabase, `getClaims()` | заменить |
+| `src/lib/auth.ts` | `getCurrentUser`, `requireUser` | переписать (сигнатура та же) |
+| `src/lib/supabase/{server,client}.ts` | сессия из cookie, `realtime.setAuth()` | клиенты через `accessToken` |
+| RLS + ~25 SECURITY DEFINER RPC, Storage-политики | `auth.uid()` | **без изменений** (за счёт моста) |
+| `profiles.id`, `groups.created_by` → `auth.users` | FK | перенаправить на `better_auth."user"` |
+| `private.handle_new_user()` на `auth.users` | создание профиля | перенести на `better_auth."user"` |
+| `claim_email_batch` | `join auth.users` | `join better_auth."user"` |
+| `profile/actions.ts → deleteAccount` | `admin.auth.admin.deleteUser` | `auth.api.deleteUser` |
+| `tests/db/security.test.ts` | `admin.auth.admin.createUser` + `signInWithPassword` | вставка в `better_auth."user"` + выпущенный JWT |
 
-**Главный вывод:** вся авторизация данных живёт в Postgres и опирается на `auth.uid()`, то есть на claim `sub` из JWT, который PostgREST/Storage/Realtime проверяют. Переписывать RLS и RPC не надо, если **Supabase продолжит получать валидный JWT с `sub = id пользователя`**. На этом построен весь план.
+**Ключевая идея:** вся защита данных держится на `auth.uid()`, то есть на claim `sub` из JWT. Если Supabase получает от нас валидный JWT с `sub = user.id`, то RLS, RPC, Storage и Realtime работают как раньше, а ~40 вызовов `requireUser()` не трогаем.
 
 ---
 
 ## 1. Целевая архитектура
 
 ```
- Браузер ──► /api/auth/[...all]  (Better Auth: email, phone OTP, Google, Telegram)
-    │             │
-    │             └─► Postgres, схема better_auth (user, session, account, verification)
+ Браузер ──► /api/auth/[...all]   Better Auth
+    │           ├─ email+password ──► SMTP (nodemailer, уже есть)
+    │           ├─ phone OTP ───────► Telegram Gateway API (код приходит в Telegram)
+    │           ├─ Google OAuth
+    │           └─ Telegram Login Widget (better-auth-telegram)
+    │           └─► Postgres, схема better_auth (user, session, account, verification, rate_limit)
     │
-    │  cookie better-auth.session_token
+    │  cookie santa.session_token
     ▼
  Next.js server (proxy, RSC, Server Actions)
-    │  auth.api.getSession() → user.id (uuid)
-    │  mintSupabaseToken(user.id)  ── JWT {sub, role:"authenticated", aud, exp: 5–10 мин}
+    │  getSession() → user.id (uuid)
+    │  mintSupabaseToken(user.id) = HS256(SUPABASE_JWT_SECRET)
+    │     { sub, role:"authenticated", aud:"authenticated", exp: +10 мин }
     ▼
- supabase-js  (опция accessToken)  ──► PostgREST / Storage / Realtime
-                                         RLS: auth.uid() = sub  ✔ без изменений
+ supabase-js { accessToken } ──► PostgREST / Storage / Realtime
+                                   auth.uid() = sub → RLS без изменений
  Браузер (Realtime, загрузка фото):
-    GET /api/supabase-token ─► тот же JWT ─► createBrowserClient({ accessToken })
+    GET /api/supabase-token → тот же JWT → createBrowserClient({ accessToken })
 ```
 
-### Ключевые решения
+### Архитектурные решения
 
-1. **Better Auth — единственный источник сессий.** Cookie Supabase больше не используются. `@supabase/ssr` остаётся только как обёртка клиента (или переходим на чистый `@supabase/supabase-js`).
-2. **Мост Better Auth → Supabase через собственный JWT.** Сервер подписывает короткоживущий токен, который Supabase признаёт своим:
-   - **Вариант A (проще):** HS256 с legacy JWT secret проекта (`SUPABASE_JWT_SECRET`, Dashboard → Settings → JWT Keys → Legacy).
-   - **Вариант B (рекомендуется для прода):** сгенерировать свою пару ES256, импортировать приватный ключ в Supabase как signing key (JWT Signing Keys → Import), подписывать им; секрет живёт только в env сервера.
-   - Claims: `sub`, `role: "authenticated"`, `aud: "authenticated"`, `iat`, `exp`; плюс `iss` для варианта B. Подписываем через `jose`.
-3. **ID пользователей — UUID.** `advanced.database.generateId: "uuid"`, чтобы `sub` приводился к `uuid` в `auth.uid()` и подходил к `profiles.id`, `group_members.user_id` и т.д.
-4. **Таблицы Better Auth лежат в отдельной схеме `better_auth`** без грантов для `anon`/`authenticated`, то есть они **не видны через PostgREST**. Подключение по `DATABASE_URL` под отдельной ролью `better_auth_app` с `search_path = better_auth`.
-5. **Профиль создаётся триггером в БД** на `better_auth."user"`, так же как сейчас на `auth.users`: атомарно и без гонок.
-6. **Supabase Auth выключаем** после миграции (Auth → Providers: всё off, signups off), чтобы старым путём нельзя было получить токен.
+1. **Better Auth — единственный источник сессий.** Supabase Auth в проекте выключаем: все провайдеры off, signups off.
+2. **Мост, вариант A.** `jose` + `SignJWT`, алгоритм HS256, секрет — legacy JWT secret из Supabase Dashboard → Settings → JWT Keys → Legacy JWT Secret. Срок жизни токена 10 минут, он нигде не хранится, перевыпускается на каждый запрос (сервер) или по таймеру (браузер).
+   - Перед стартом: убедиться, что legacy secret в проекте **активен** (не revoked). Иначе PostgREST отвергнет токен, и придётся переходить на вариант B (импорт своего ES256-ключа).
+3. **ID пользователей — UUID.** `advanced.database.generateId: "uuid"`, иначе `auth.uid()` (тип `uuid`) упадёт на строковом id.
+4. **Таблицы Better Auth в схеме `better_auth`.** Гранты есть только у роли `better_auth_app`; `anon` и `authenticated` прав не имеют, а схема не входит в `api.schemas`. Через PostgREST таблицы не видны.
+5. **Профиль создаёт триггер в БД** на `better_auth."user"`, как сейчас.
+6. **Вход по телефону без SMS.** Better Auth генерирует 6-значный код, а `sendOTP` отправляет его через Telegram Gateway (`sendVerificationMessage` с нашим `code`). Код хранится и проверяется в Better Auth, так что от Gateway нужна только доставка.
+7. **Миграции пишем с нуля.** Пользователей нет, поэтому старые объекты auth удаляем без промежуточной миграции данных.
 
 ---
 
-## 2. Шаги
+## 2. Шаги реализации
 
-Каждый шаг — отдельный коммит; после каждого `npm run typecheck && npm test` зелёные.
+Каждый шаг — отдельный коммит в ветке `better-auth`; после каждого `npm run typecheck && npm test` зелёные.
 
-### Шаг 1. Зависимости и env
+### Шаг 1. Зависимости и переменные окружения
 
 ```bash
-npm i better-auth better-auth-telegram @better-auth/infra jose pg
-npm i -D @better-auth/cli
+npm i better-auth better-auth-telegram @better-auth/infra jose
+npm i -D @better-auth/cli          # pg уже есть в devDependencies → перенести в dependencies
 ```
 
-`.env.example`: добавить:
+`.env.example`, добавить:
 
 ```dotenv
 # Better Auth
-BETTER_AUTH_SECRET=            # openssl rand -base64 32
-BETTER_AUTH_URL=https://your-app.vercel.app
-BETTER_AUTH_API_KEY=           # ключ Better Auth Infrastructure (dash/sentinel)
-DATABASE_URL=postgresql://better_auth_app:...@...pooler.supabase.com:6543/postgres
+BETTER_AUTH_SECRET=                # openssl rand -base64 32
+BETTER_AUTH_URL=http://localhost:3000
+BETTER_AUTH_API_KEY=               # Better Auth Infrastructure (dash + sentinel)
+DATABASE_URL=postgresql://better_auth_app.<ref>:<pwd>@aws-0-<region>.pooler.supabase.com:6543/postgres
 
-# Мост к Supabase (вариант A или B)
-SUPABASE_JWT_SECRET=           # A: legacy HS256 secret
-# SUPABASE_JWT_PRIVATE_KEY=    # B: PEM ES256, импортированный в Supabase
-# SUPABASE_JWT_KID=
+# Мост к Supabase (вариант A): Dashboard → Settings → JWT Keys → Legacy JWT Secret
+SUPABASE_JWT_SECRET=
 
-# Google OAuth (console.cloud.google.com → Credentials)
+# Google OAuth: console.cloud.google.com → APIs & Services → Credentials
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
-# Telegram (@BotFather → /newbot, /setdomain)
+# Telegram Login: @BotFather → /newbot, /setdomain
 TELEGRAM_BOT_TOKEN=
 NEXT_PUBLIC_TELEGRAM_BOT_USERNAME=
 
-# SMS (провайдер для KZ/RU: Mobizon, SMSC.kz или Twilio)
-SMS_PROVIDER=console           # console | mobizon | smsc | twilio
-SMS_API_KEY=
-SMS_SENDER=
+# Вход по телефону: gateway.telegram.org → API token
+TELEGRAM_GATEWAY_TOKEN=
+TELEGRAM_GATEWAY_MODE=console      # console (dev: код в лог) | live
 ```
 
-`src/lib/env.ts`: геттеры `serverEnv.betterAuth*`, `serverEnv.databaseUrl()`, `serverEnv.supabaseJwt*`, `serverEnv.google*`, `serverEnv.telegram*`, `serverEnv.sms*` в стиле существующих `required(...)`.
+`src/lib/env.ts`: геттеры `serverEnv.betterAuthSecret()`, `betterAuthUrl()`, `betterAuthApiKey()`, `databaseUrl()`, `supabaseJwtSecret()`, `googleClientId()/Secret()`, `telegramBotToken()`, `telegramGatewayToken()`, `telegramGatewayMode()`; `publicEnv.telegramBotUsername()`. Всё в стиле существующего `required(...)`.
 
-### Шаг 2. Схема БД для Better Auth
+### Шаг 2. Миграция: снос старой привязки к `auth.users` и схема `better_auth`
 
-Миграция `supabase/migrations/20261206000001_better_auth_schema.sql`:
+Пользователей нет, поэтому меняем исходные миграции, а не пишем поверх них:
 
-- `create schema better_auth;` + роль `better_auth_app` (login, `search_path=better_auth`), гранты только на эту схему; `revoke all ... from anon, authenticated`.
-- Таблицы. Сначала сгенерировать DDL через `npx @better-auth/cli generate` с итоговым конфигом (шаг 3), затем перенести вручную:
-  - `user` (`id uuid pk`, `name`, `email unique`, `email_verified`, `image`, `created_at`, `updated_at`, **`phone_number unique`, `phone_number_verified`** (плагин phoneNumber), **`telegram_id`, `telegram_username`** (плагин telegram), **`locale`** (additionalField));
-  - `session` (`token unique`, `user_id fk on delete cascade`, `expires_at`, `ip_address`, `user_agent`);
-  - `account` (`provider_id`, `account_id`, `user_id fk`, `password`, OAuth-токены; unique `(provider_id, account_id)`);
-  - `verification` (`identifier`, `value`, `expires_at`);
-  - `rate_limit`, если rate limit хранится в БД (на Vercel памяти между инстансами нет).
-- Индексы: `session(user_id)`, `account(user_id)`, `verification(identifier)`.
+- **`20261204000001_core_schema.sql`**:
+  - в начале: `create schema better_auth;` и таблицы Better Auth (DDL сгенерировать `npx @better-auth/cli generate` по итоговому конфигу из шага 3 и привести к snake_case);
+  - `profiles.id references better_auth."user"(id) on delete cascade`;
+  - `groups.created_by references better_auth."user"(id) on delete set null`;
+  - `private.handle_new_user()` + триггер `after insert on better_auth."user"`; имя берётся из `new.name`, а если его нет — из `split_part(new.email,'@',1)`, кроме `*.invalid`; запасное имя — `'Санта'`.
+- **`20261205000001_bonus_features.sql`**: убрать переопределение `handle_new_user` (locale берём из `new.locale`, всё переносим в core).
+- **`20261204000003_functions.sql`**: в `claim_email_batch` писать `join better_auth."user" u` + `where u.email_verified and u.email not like '%.invalid'`.
+- **`20261204000002_security.sql`**:
+  - роль `better_auth_app` (`login`, `alter role ... set search_path = better_auth`; пароль задаётся вне git: `alter role ... password` в Dashboard SQL Editor);
+  - `grant usage on schema better_auth`, `grant select, insert, update, delete on all tables in schema better_auth to better_auth_app`;
+  - `revoke all on schema better_auth from public, anon, authenticated`.
 
-> Для единообразия с остальной схемой включаем в Better Auth snake_case-имена полей через `user.fields`, `session.fields` и т.д. Можно и оставить camelCase по умолчанию; главное, чтобы DDL совпадал с конфигом.
+Таблицы `better_auth`:
 
-### Шаг 3. Конфиг Better Auth (сервер)
+| Таблица | Поля (snake_case) |
+|---|---|
+| `user` | `id uuid pk`, `name`, `email unique`, `email_verified`, `image`, `phone_number unique`, `phone_number_verified`, `telegram_id unique`, `telegram_username`, `locale` (ru/kk/en), `created_at`, `updated_at` |
+| `session` | `id`, `token unique`, `user_id fk cascade`, `expires_at`, `ip_address`, `user_agent`, timestamps |
+| `account` | `id`, `user_id fk cascade`, `provider_id`, `account_id`, `password`, `access_token`, `refresh_token`, `id_token`, `*_expires_at`, `scope`, `telegram_id`, `telegram_username`, timestamps; `unique(provider_id, account_id)` |
+| `verification` | `id`, `identifier`, `value`, `expires_at`, timestamps |
+| `rate_limit` | `key pk`, `count`, `last_request` (rate limit на Vercel должен жить в БД) |
+
+Индексы: `session(user_id)`, `account(user_id)`, `verification(identifier)`.
+
+После шага: `npm run db:reset && npm run db:types`; проверить, что `database.types.ts` не содержит `better_auth`.
+
+### Шаг 3. Конфиг Better Auth
 
 `src/lib/auth/server.ts` (`import "server-only"`):
 
 ```ts
 export const auth = betterAuth({
+  appName: "Тайный Санта",
   baseURL: serverEnv.betterAuthUrl(),
   secret: serverEnv.betterAuthSecret(),
+  trustedOrigins: [serverEnv.siteUrl()],
   database: new Pool({ connectionString: serverEnv.databaseUrl(), max: 5 }),
-  advanced: { database: { generateId: "uuid" }, cookiePrefix: "santa" },
+  advanced: { database: { generateId: "uuid" }, cookiePrefix: "santa", useSecureCookies: isProd },
   user: {
+    fields: { emailVerified: "email_verified", createdAt: "created_at", updatedAt: "updated_at" /* … */ },
     additionalFields: { locale: { type: "string", required: false, defaultValue: "ru", input: true } },
-    deleteUser: { enabled: true, beforeDelete: prepareAccountDeletion }, // см. шаг 9
+    deleteUser: { enabled: true, beforeDelete: prepareAccountDeletion },   // шаг 9
   },
-  session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 300 } },
+  session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24,
+             cookieCache: { enabled: true, maxAge: 300 } },
   emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: true,
+    enabled: true, requireEmailVerification: true,
     minPasswordLength: 8, maxPasswordLength: 72,
     sendResetPassword: ({ user, url }) => sendAuthEmail("reset", user, url),
-    password: { hash, verify },              // scrypt + fallback на bcrypt старых пользователей, шаг 10
+    revokeSessionsOnPasswordReset: true,
   },
   emailVerification: {
     sendOnSignUp: true, autoSignInAfterVerification: true,
     sendVerificationEmail: ({ user, url }) => sendAuthEmail("verify", user, url),
   },
   socialProviders: {
-    google: { clientId, clientSecret, prompt: "select_account",
-              mapProfileToUser: (p) => ({ name: p.name }) },
+    google: { clientId: serverEnv.googleClientId(), clientSecret: serverEnv.googleClientSecret(),
+              prompt: "select_account" },
   },
-  account: { accountLinking: { enabled: true, trustedProviders: ["google", "email-password"] } },
-  rateLimit: { enabled: true, storage: "database",
-               customRules: { "/phone-number/send-otp": { window: 60, max: 3 },
-                              "/sign-in/email": { window: 60, max: 5 } } },
+  account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
+  rateLimit: { enabled: true, storage: "database", customRules: {
+    "/phone-number/send-otp": { window: 60, max: 3 },
+    "/phone-number/verify":   { window: 60, max: 10 },
+    "/sign-in/email":         { window: 60, max: 5 },
+    "/sign-up/email":         { window: 60, max: 3 },
+    "/request-password-reset":{ window: 60, max: 3 },
+  } },
   plugins: [
     phoneNumber({
-      sendOTP: ({ phoneNumber, code }) => sendSms(phoneNumber, smsText(code)),
       otpLength: 6, expiresIn: 300, allowedAttempts: 5,
+      sendOTP: ({ phoneNumber, code }) => sendTelegramCode(phoneNumber, code),
+      phoneNumberValidator: isAllowedPhone,                 // E.164 + whitelist кодов стран
       signUpOnVerification: {
-        getTempEmail: (phone) => `${phone.replace(/\D/g, "")}@phone.invalid`,
+        getTempEmail: (p) => `${p.replace(/\D/g, "")}@phone.invalid`,
         getTempName: () => "Санта",
       },
-      phoneNumberValidator: (p) => /^\+[1-9]\d{9,14}$/.test(p),   // E.164
     }),
-    telegram({ botToken: serverEnv.telegramBotToken(), botUsername: publicEnv.telegramBot() }),
+    telegram({ botToken: serverEnv.telegramBotToken(), botUsername: publicEnv.telegramBotUsername(),
+               maxAuthAge: 86400 }),
     dash({ apiKey: serverEnv.betterAuthApiKey() }),
     sentinel({ apiKey: serverEnv.betterAuthApiKey(),
                security: { credentialStuffing: { enabled: true, thresholds: { challenge: 3, block: 5 } } } }),
-    nextCookies(),          // обязательно последним: Server Actions ставят cookie
+    nextCookies(),                                          // строго последним
   ],
 });
+export type Session = typeof auth.$Infer.Session;
 ```
-
-Примечания:
-- **Заглушки вместо e-mail.** Пользователи с телефоном и Telegram получают служебный e-mail на домене `.invalid` (RFC 2606, письма туда не уходят). Если плагин Telegram генерирует свой формат, сверить его и учесть в шаге 7.
-- `sendAuthEmail` использует уже существующий `nodemailer`/SMTP из `src/lib/notifications/email.ts` и шаблоны на ru/kk/en (язык из `user.locale`).
-- `sendSms` — новый модуль `src/lib/sms/` с интерфейсом `SmsSender` и реализациями `console` (dev), `mobizon`/`smsc`/`twilio`.
 
 `src/app/api/auth/[...all]/route.ts`:
 
 ```ts
+import { toNextJsHandler } from "better-auth/next-js";
 export const { GET, POST } = toNextJsHandler(auth);
 ```
 
@@ -186,186 +213,214 @@ export const { GET, POST } = toNextJsHandler(auth);
 
 ```ts
 export const authClient = createAuthClient({
-  plugins: [phoneNumberClient(), telegramClient(), inferAdditionalFields<typeof auth>(), sentinelClient()],
+  plugins: [phoneNumberClient(), telegramClient(), inferAdditionalFields<typeof auth>(),
+            sentinelClient({ autoSolveChallenge: true })],
 });
 ```
 
-### Шаг 4. Мост Better Auth → Supabase
+`src/lib/auth/email.ts` → `sendAuthEmail(kind, user, url)`: использует существующий транспорт из `src/lib/notifications/email.ts`, шаблоны на ru/kk/en (язык из `user.locale`), не шлёт на `*.invalid`.
+
+### Шаг 4. Доставка кода через Telegram Gateway
+
+`src/lib/telegram-gateway.ts` (server-only):
+
+```ts
+const API = "https://gatewayapi.telegram.org";
+
+export async function sendTelegramCode(phone: string, code: string): Promise<void> {
+  if (serverEnv.telegramGatewayMode() === "console") {
+    console.info(`[otp] ${phone}: ${code}`);
+    return;
+  }
+  // 1) checkSendAbility (бесплатно): есть ли у номера Telegram, получаем request_id
+  // 2) sendVerificationMessage { phone_number, code, ttl: 300, request_id }
+  //    с заголовком Authorization: Bearer TELEGRAM_GATEWAY_TOKEN
+  // ok:false / нет Telegram → APIError("BAD_REQUEST", { code: "PHONE_NOT_ON_TELEGRAM" })
+}
+```
+
+- Код генерирует и проверяет Better Auth; Gateway только доставляет его (`code` передаём явно, `checkVerificationStatus` не нужен).
+- Если у номера нет Telegram, понятная ошибка в UI: «На этом номере нет Telegram — войдите через e-mail или Google».
+- (Опционально) `callback_url` → `/api/telegram-gateway/report` для статусов доставки; входящий запрос проверять по подписи (`X-Request-Signature`, HMAC-SHA256 от токена).
+- В Telegram отправитель кода — официальный канал «Verification Codes»; брендинг не настраивается, отдельный бот не нужен.
+
+Unit-тест: mock `fetch`; проверить ветки `console` и `live`, ошибку «нет Telegram», тело запроса без лишних полей.
+
+### Шаг 5. Мост Better Auth → Supabase (вариант A)
 
 `src/lib/supabase/token.ts` (server-only):
 
 ```ts
-export async function mintSupabaseToken(userId: string, ttlSec = 600): Promise<string>
-// jose SignJWT { sub, role: "authenticated", aud: "authenticated" } HS256 / ES256+kid
-```
+const key = () => new TextEncoder().encode(serverEnv.supabaseJwtSecret());
 
-`src/lib/supabase/server.ts`, новая реализация:
-
-```ts
-export async function createClient() {
-  const session = await getSession();             // cached auth.api.getSession({ headers })
-  const token = session ? await mintSupabaseToken(session.user.id) : null;
-  return createSupabaseClient<Database>(url, publishableKey, {
-    accessToken: async () => token,              // null → anon, RLS отрежет
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
+export async function mintSupabaseToken(userId: string, ttl = 600) {
+  const exp = Math.floor(Date.now() / 1000) + ttl;
+  const token = await new SignJWT({ role: "authenticated" })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setSubject(userId).setAudience("authenticated")
+    .setIssuedAt().setExpirationTime(exp).sign(key());
+  return { token, exp };
 }
 ```
 
-`src/app/api/supabase-token/route.ts`: `GET` → `{ token, expiresAt }` для текущей сессии, `Cache-Control: no-store`, 401 без сессии.
-
-`src/lib/supabase/client.ts`:
-- `createClient()` → `createBrowserClient(url, key, { accessToken: getCachedToken })`, где `getCachedToken` держит токен в памяти и запрашивает новый за ~60 с до `exp` (single-flight, чтобы параллельные вызовы не плодили запросы).
-- `subscribeAsUser`: при опции `accessToken` Realtime берёт токен сам; `setAuth()` убираем, но перед `subscribe()` всё так же ждём первый токен.
-- Загрузка аватара/фото (`profile/forms.tsx`, `exchange-forms.tsx`) работает без изменений через тот же клиент.
-
-`src/lib/supabase/admin.ts` не меняется (service role).
-
-### Шаг 5. Перенос FK, триггера и функций из `auth.users`
-
-Миграция `20261206000002_auth_to_better_auth.sql`:
-
-1. `alter table public.profiles drop constraint profiles_id_fkey, add foreign key (id) references better_auth."user"(id) on delete cascade;`
-2. То же для `groups.created_by` (`on delete set null`).
-3. `private.handle_new_user()` переписать под `better_auth."user"`: имя из `new.name` (или `split_part(email,'@',1)`, кроме `*.invalid`), `locale` из `new.locale`. Триггер `after insert on better_auth."user"`; старый триггер на `auth.users` удалить.
-4. Триггер `after update of name on better_auth."user"` — по желанию: синхронизировать имя от Google при первом входе, только если профиль ещё с именем по умолчанию.
-5. `claim_email_batch`: `join better_auth."user" u` и **`where u.email_verified and u.email not like '%.invalid'`**, чтобы не слать письма на заглушки.
-6. `prepare_account_deletion` не меняется (вызывается из `beforeDelete`).
-7. Доступ: функции `security definer` от `postgres` читают `better_auth`, а у `authenticated` прав на схему нет.
-8. `npm run db:types`, проверить, что `database.types.ts` не тянет схему `better_auth` (она не в `api.schemas`).
-
-### Шаг 6. Серверные хелперы: `src/lib/auth.ts`
+`src/lib/supabase/server.ts`:
 
 ```ts
-export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
-export const getCurrentUser = cache(async () => (await getSession())?.user ?? null);
-export const requireUser = cache(async () => { /* как сейчас, но user из Better Auth,
-  supabase = createClient() с мостом; profile из public.profiles */ });
-export { safeNext };
+export const createClient = cache(async () => {
+  const session = await getSession();
+  const minted = session ? await mintSupabaseToken(session.user.id) : null;
+  return createSupabaseClient<Database>(publicEnv.supabaseUrl(), publicEnv.supabaseKey(), {
+    accessToken: async () => minted?.token ?? null,
+  });
+});
 ```
 
-Сигнатура `requireUser()` → `{ user, profile, supabase }` сохраняется, поэтому ~40 мест в `groups/*`, `profile/*`, `notifications/*`, `join/*` **не меняются**. Используемые поля `user`: `id`, `email` (на странице профиля скрывать, если `.invalid`).
+`src/app/api/supabase-token/route.ts`: `GET` → `{ token, exp }`; `401` без сессии; `Cache-Control: no-store`; принимает запрос только при `Sec-Fetch-Site: same-origin`.
 
-### Шаг 7. Proxy (`src/proxy.ts`)
+`src/lib/supabase/client.ts`:
+- `getAccessToken()` хранит токен в памяти, обновляет его за 60 с до `exp` (single-flight) и сбрасывает при 401;
+- `createClient()` → `createBrowserClient(url, key, { accessToken: getAccessToken })`;
+- `subscribeAsUser` убирает `setAuth()`: Realtime сам берёт токен через `accessToken`, но перед `subscribe()` всё так же ждём первый токен.
 
-- Убрать `src/lib/supabase/proxy.ts`.
-- Новый `src/proxy.ts`: оптимистичная проверка `getSessionCookie(request, { cookiePrefix: "santa" })` из `better-auth/cookies` + те же `PUBLIC_PATHS` и `sameSiteTarget`. Добавить в публичные `/api/auth` и `/verify-phone`, убрать `/auth`.
-- Настоящая проверка остаётся в `requireUser()` (сервер) и RLS (БД). Это совпадает с текущим комментарием «only an optimistic check».
+`src/lib/supabase/admin.ts` не меняется.
 
-### Шаг 8. UI и Server Actions входа/регистрации
+### Шаг 6. Серверные хелперы `src/lib/auth.ts`
 
-`src/app/(auth)/`:
+```ts
+export const getSession = cache(async () =>
+  auth.api.getSession({ headers: await headers() }));
 
-| Страница | Что делает |
+export const getCurrentUser = cache(async () => (await getSession())?.user ?? null);
+
+export const requireUser = cache(async () => {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles")
+    .select("id, display_name, avatar_url, locale, email_notifications").eq("id", user.id).single();
+  if (!profile) redirect("/login");
+  return { user, profile, supabase };
+});
+```
+
+Сигнатура не меняется, поэтому все `groups/*`, `notifications/*`, `join/*` работают как есть. Везде, где показывается `user.email`, прятать адреса `*.invalid` (хелпер `realEmail(user)`).
+
+### Шаг 7. Proxy
+
+- Удалить `src/lib/supabase/proxy.ts`.
+- `src/proxy.ts`: `getSessionCookie(request, { cookiePrefix: "santa" })` из `better-auth/cookies` — оптимистичная проверка без запроса в БД; те же `PUBLIC_PATHS` и `sameSiteTarget`.
+- `PUBLIC_PATHS`: добавить `/api/auth`, `/verify-email`, `/reset-password`; удалить `/auth`. `/api/supabase-token` оставить приватным.
+
+### Шаг 8. Страницы и Server Actions
+
+| Страница | Содержимое |
 |---|---|
-| `/login` | вкладки **E-mail / Телефон**; ниже кнопки **Google** и виджет **Telegram** |
-| `/register` | e-mail + пароль + имя + согласие (как сейчас); телефон и соцсети регистрируют при первом входе |
-| `/verify-phone` | ввод 6-значного кода, «отправить ещё раз» с таймером 60 с |
+| `/login` | вкладки **E-mail** / **Телефон**; разделитель «или»; кнопки **Google** и **Telegram** |
+| `/login` → вкладка «Телефон» | шаг 1: номер (маска `+7`) → «Получить код в Telegram»; шаг 2: 6 цифр, таймер повтора 60 с |
+| `/register` | имя, e-mail, пароль, согласие (как сейчас) + те же Google/Telegram |
+| `/verify-email` | «Проверьте почту» + повторная отправка |
 | `/forgot-password`, `/reset-password` | Better Auth `requestPasswordReset` / `resetPassword({ token })` |
-| `/verify-email` (новая) | экран «проверьте почту» + повторная отправка |
 
-`actions.ts`:
-- `login` → `auth.api.signInEmail({ body, headers })`; коды ошибок `INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS`, `PASSWORD_TOO_SHORT`, 429 → те же ключи `t.errors.*` (переписать `authErrorKey`).
-- `register` → `auth.api.signUpEmail({ body: { name, email, password, locale, callbackURL: next } })`.
-- `forgotPassword` → `auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } })`; ответ одинаковый для существующих и несуществующих адресов, как сейчас.
-- `resetPassword` → `auth.api.resetPassword({ body: { newPassword, token } })`; `token` берётся из query.
-- `sendPhoneOtp` / `verifyPhoneOtp` → `auth.api.sendPhoneNumberOTP` / `auth.api.verifyPhoneNumber`; нормализация номера в E.164 (по умолчанию +7).
-- `logout` → `auth.api.signOut({ headers })`.
-- После входа сохраняется логика переноса `profile.locale` в cookie `locale` (общий хелпер `afterSignIn(userId)`).
+`src/app/(auth)/actions.ts`:
 
-Клиентские компоненты (`forms.tsx`):
+| Action | Вызов |
+|---|---|
+| `login` | `auth.api.signInEmail({ body: { email, password }, headers })` |
+| `register` | `auth.api.signUpEmail({ body: { name, email, password, locale, callbackURL: next } })` |
+| `sendPhoneCode` | `auth.api.sendPhoneNumberOTP({ body: { phoneNumber } })` |
+| `verifyPhoneCode` | `auth.api.verifyPhoneNumber({ body: { phoneNumber, code }, headers })` |
+| `forgotPassword` | `auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } })`; ответ одинаковый для любого адреса |
+| `resetPassword` | `auth.api.resetPassword({ body: { newPassword, token } })` |
+| `logout` | `auth.api.signOut({ headers })` |
+
+- `authErrorKey` переписать под коды Better Auth (`INVALID_EMAIL_OR_PASSWORD`, `EMAIL_NOT_VERIFIED`, `USER_ALREADY_EXISTS`, `PASSWORD_TOO_SHORT`, `INVALID_OTP`, `OTP_EXPIRED`, `TOO_MANY_ATTEMPTS`, `PHONE_NOT_ON_TELEGRAM`, HTTP 429).
+- `afterSignIn(userId)`: перенос `profile.locale` в cookie `locale`, как сейчас в `login`. Вызывается из всех способов входа: для OAuth и Telegram — на `/groups` через `databaseHooks.session.create.after` или при первом рендере.
+- `normalizePhone()`: `8 701 …` / `+7 (701) …` → `+7701…`.
+
+Клиентские компоненты:
 - `GoogleButton` → `authClient.signIn.social({ provider: "google", callbackURL: next, errorCallbackURL: "/login?error=oauth" })`.
-- `TelegramButton` → `authClient.initTelegramWidget(...)` + `authClient.signInWithTelegram(data)`, затем `router.replace(next)`. Если в `/setdomain` нельзя прописать localhost, в dev работать через ngrok или cloudflared.
-- Удалить `src/app/auth/callback/route.ts`: письма Better Auth ведут на `/api/auth/verify-email?token=…&callbackURL=…` и `/reset-password?token=…`.
+- `TelegramLogin` → `authClient.initTelegramWidget(...)` + `authClient.signInWithTelegram(data)` → `router.replace(next)`. Для localhost виджет не работает, в dev нужен ngrok или cloudflared + `/setdomain`.
 
-i18n: новые ключи в `ru.ts`, `kk.ts`, `en.ts` (`auth.phone`, `auth.code`, `auth.sendCode`, `auth.resendIn`, `auth.orContinueWith`, `auth.google`, `auth.telegram`, `errors.invalid_otp`, `errors.otp_expired`, `errors.phone_taken`, `errors.oauth`, `errors.account_not_linked`).
+Удалить `src/app/auth/callback/route.ts`.
 
-### Шаг 9. Профиль: привязка способов входа и удаление аккаунта
+i18n (`ru.ts`, `kk.ts`, `en.ts`): `auth.tabEmail`, `auth.tabPhone`, `auth.phone`, `auth.getCodeTelegram`, `auth.codeSent`, `auth.code`, `auth.resendIn`, `auth.or`, `auth.google`, `auth.telegram`, `auth.checkEmail`; `errors.invalid_otp`, `errors.otp_expired`, `errors.too_many_attempts`, `errors.phone_not_on_telegram`, `errors.oauth`, `errors.account_not_linked`.
 
-`src/app/(app)/profile/`:
-- Блок **«Способы входа»**: `authClient.listAccounts()`. Привязать Google — `authClient.linkSocial({ provider: "google" })`; Telegram — `authClient.linkTelegram(data)`; телефон — `sendPhoneNumberOTP` + `verifyPhoneNumber({ updatePhoneNumber: true })`; e-mail и пароль для пользователей с телефоном или Telegram — `changeEmail` + `setPassword` (server-only API). Отвязать — `unlinkAccount`/`unlinkTelegram`, нельзя убрать последний способ.
-- `deleteAccount`: логика остаётся (фото, `prepare_account_deletion`, аватары), но `admin.auth.admin.deleteUser` заменяется на `auth.api.deleteUser({ body: {}, headers })` или прямое удаление из `better_auth."user"` через `beforeDelete`; каскад удалит `session`, `account` и `profiles`, а дальше всё как сейчас.
-- `changePassword` (если есть в UI) → `auth.api.changePassword` с `revokeOtherSessions: true`.
+### Шаг 9. Профиль
 
-### Шаг 10. Миграция существующих пользователей (если они есть в проде)
-
-Скрипт `scripts/migrate-supabase-users.ts`, идемпотентный, запускается один раз сервис-ключом:
-
-1. `auth.users` → `better_auth."user"` с **тем же `id`**; `email`, `email_verified = email_confirmed_at is not null`, `name` из `profiles.display_name`, `locale` из `profiles.locale`, `phone`, если был. Триггер профиля на время вставки отключить (`session_replication_role = replica`), потому что профили уже существуют.
-2. `auth.users.encrypted_password` (bcrypt `$2a$`) → `better_auth.account(provider_id='credential', account_id=id, password=hash)`.
-3. `auth.identities` provider `google` → `account(provider_id='google', account_id=provider_id)`.
-4. Пароли: в `emailAndPassword.password.verify` сначала проверять scrypt (формат Better Auth); если хеш начинается с `$2`, проверять через `bcryptjs` и **перехешировать** в scrypt при успешном входе (`databaseHooks` или прямой update в `verify`).
-5. Затем перенести FK (шаг 5) — в той же транзакции, что и копирование.
-6. Активные сессии Supabase не переносим: все войдут заново.
-
-Если реальных пользователей нет (хакатон), шаг 10 пропускаем и делаем `db reset`.
-
-### Шаг 11. Тесты
-
-- `tests/db/security.test.ts`: вместо `admin.auth.admin.createUser` + `signInWithPassword` вставлять пользователя в `better_auth."user"` (pg напрямую, это вызовет триггер профиля) и создавать клиент с `accessToken: () => mintSupabaseToken(id)`. Все проверки RLS остаются как есть, и это лучшая проверка, что мост работает.
-- Новые unit-тесты (vitest, `src/`):
-  - `mintSupabaseToken`: claims, `exp`, алгоритм;
-  - нормализация и валидация телефона (`+7 701 …` → `+7701…`);
-  - `authErrorKey` для кодов Better Auth;
-  - `safeNext` (уже есть);
-  - SMS-провайдер `console`.
-- E2E (Playwright, по желанию): регистрация по e-mail с перехватом письма (вывод SMTP в лог), вход по телефону через провайдер `console`, редирект неавторизованного пользователя.
-
-### Шаг 12. Настройка внешних сервисов (руками)
-
-1. **Google Cloud** → OAuth consent screen → Credentials → Web client. Redirect URI: `https://<domain>/api/auth/callback/google` и `http://localhost:3000/api/auth/callback/google`.
-2. **Telegram** → @BotFather: `/newbot`, `/setdomain <domain>`, взять токен.
-3. **SMS-провайдер**: зарегистрировать отправителя (для KZ обязательна регистрация sender name), положить ключ.
-4. **Supabase**: вариант A — скопировать legacy JWT secret; вариант B — импортировать свой ES256-ключ. Создать роль `better_auth_app` (миграция) и задать ей пароль в Dashboard. Отключить провайдеры Supabase Auth.
-5. **Better Auth Infrastructure**: `BETTER_AUTH_API_KEY` (у вас уже есть) включает `dash()` (дашборд, аналитика, аудит) и `sentinel()` (защита от перебора и ботов).
-6. **Vercel**: все новые env в Production и Preview; `BETTER_AUTH_URL` для превью = `https://$VERCEL_URL` (или `trustedOrigins` с маской превью-доменов).
-
-### Шаг 13. Удаление старого кода и документация
-
-- Удалить: `src/lib/supabase/proxy.ts`, `src/app/auth/callback/route.ts`, `auth`-секцию в `supabase/config.jsonc` (оставить `enabled: false`), `EmailOtpType` и все `supabase.auth.*` (`grep -r "supabase.auth" src` должен быть пустым).
-- README: раздел «Авторизация», схема моста, список env.
+- Блок **«Способы входа»**: `authClient.listAccounts()` и `user.phoneNumber` / `user.telegramId`.
+  - Google: `linkSocial({ provider: "google" })` / `unlinkAccount`.
+  - Telegram: `linkTelegram(data)` / `unlinkTelegram()`.
+  - Телефон: `sendPhoneNumberOTP` → `verifyPhoneNumber({ updatePhoneNumber: true })`.
+  - E-mail + пароль для пользователей с телефоном или Telegram: `changeEmail` (с подтверждением) + серверный `auth.api.setPassword`.
+  - Нельзя отвязать последний способ входа.
+- `deleteAccount`: удаление фото подарков и аватаров остаётся; `prepare_account_deletion` вызывается в `user.deleteUser.beforeDelete`; вместо `admin.auth.admin.deleteUser` → `auth.api.deleteUser({ body: {}, headers })`. Каскад удалит `session`, `account`, `profiles`, а дальше всё как раньше.
 - `privacy/page.tsx`: добавить, что храним номер телефона и Telegram ID/username, и для чего.
+
+### Шаг 10. Тесты
+
+- `tests/db/security.test.ts`: хелпер `createUser()` вставляет строку в `better_auth."user"` через `pg` (триггер создаёт профиль) и создаёт клиента с `accessToken: () => mintSupabaseToken(id)`. Остальные проверки RLS не меняются — они же служат проверкой моста.
+- Unit (vitest, `src/`):
+  - `mintSupabaseToken`: claims, `exp`, HS256, проверка через `jwtVerify`;
+  - `sendTelegramCode`: режимы `console` и `live`, ошибки Gateway;
+  - `normalizePhone` / `isAllowedPhone`;
+  - `authErrorKey`;
+  - `realEmail`.
+- Ручная проверка: 4 способа входа, привязки в профиле, сброс пароля, удаление аккаунта, Realtime-чат, колокольчик уведомлений, загрузка аватара и фото подарка.
+
+### Шаг 11. Настройка внешних сервисов (делаете вы)
+
+1. **Supabase** → Settings → JWT Keys → Legacy JWT Secret → скопировать в `SUPABASE_JWT_SECRET`; убедиться, что он не revoked. Задать пароль роли `better_auth_app`, собрать `DATABASE_URL` (pooler, порт 6543). Authentication → Providers: всё выключить.
+2. **Google Cloud** → OAuth client (Web). Redirect URI: `http://localhost:3000/api/auth/callback/google` и `https://<prod>/api/auth/callback/google`.
+3. **@BotFather** → `/newbot` → токен; `/setdomain` → прод-домен (и ngrok-домен для dev).
+4. **Telegram Gateway** → gateway.telegram.org: вход по номеру, пополнение баланса, API token → `TELEGRAM_GATEWAY_TOKEN`, `TELEGRAM_GATEWAY_MODE=live`.
+5. **Better Auth Infrastructure** → `BETTER_AUTH_API_KEY` (у вас есть).
+6. **Vercel** → все переменные в Production и Preview; `BETTER_AUTH_URL` — прод-URL; превью добавить в `trustedOrigins`.
+
+### Шаг 12. Чистка и документация
+
+- `grep -rn "supabase.auth\|auth.users\|EmailOtpType" src tests supabase` → пусто (кроме `auth.uid()` в RLS — он остаётся).
+- `supabase/config.jsonc`: `auth.email.enable_signup = false`, SMS и external off.
+- README: раздел «Авторизация» (схема моста, env, настройка Google/Telegram/Gateway).
 
 ---
 
-## 3. Безопасность (чек-лист)
+## 3. Безопасность
 
-- [ ] Таблицы `better_auth.*` недоступны через PostgREST (нет грантов `anon`/`authenticated`, схема не в `api.schemas`).
-- [ ] Supabase JWT живёт ≤ 10 мин и подписан ключом, который знает только сервер; `/api/supabase-token` с `no-store`, только same-origin (проверять `Origin`/`Sec-Fetch-Site`).
-- [ ] Supabase Auth выключен, поэтому другого пути получить `role=authenticated` нет.
-- [ ] Rate limit на OTP (3/мин, 10/час на номер) + `sentinel` против SMS-pumping; ограничить страны в валидаторе (+7, +998, … по необходимости).
-- [ ] Telegram: проверка HMAC-SHA256 и `auth_date` не старше 24 часов (делает плагин; `maxAuthAge` выставить явно).
-- [ ] Account linking: автоматически связываем только с проверенным e-mail (Google — `email_verified`), Telegram связываем только вручную из профиля.
-- [ ] Нет user enumeration в «забыли пароль» и при регистрации.
-- [ ] `trustedOrigins` = только наш домен (и превью).
+- [ ] `better_auth.*` недоступны через PostgREST (нет грантов `anon`/`authenticated`, схема не в `api.schemas`).
+- [ ] `SUPABASE_JWT_SECRET` только на сервере; JWT живёт ≤ 10 мин; `/api/supabase-token` только same-origin и `no-store`.
+- [ ] Supabase Auth выключен, поэтому `role=authenticated` можно получить только через наш мост.
+- [ ] OTP: 6 цифр, TTL 5 мин, 5 попыток, rate limit 3/мин на IP и номер + `sentinel`; whitelist кодов стран против выкачивания баланса Gateway.
+- [ ] Telegram Login: HMAC-SHA256 и `maxAuthAge` 24 ч (делает плагин).
+- [ ] Автоматическая привязка аккаунта только для Google с `email_verified`; Telegram и телефон — только вручную из профиля.
+- [ ] Нет перебора пользователей в «забыли пароль» и регистрации.
+- [ ] `safeNext` для каждого `callbackURL` и `next`.
 - [ ] Письма не уходят на `*.invalid`.
-- [ ] `safeNext` используется для всех `callbackURL`.
 
-## 4. Риски и открытые вопросы
+## 4. Риски
 
 | Риск | Что делаем |
 |---|---|
-| Новые проекты Supabase используют асимметричные JWT signing keys, legacy secret может быть отключён | Вариант B (импорт своего ES256-ключа) |
-| `better-auth-telegram` — сторонний пакет, жёсткий peer `<1.8` | зафиксировать версии; при обновлении Better Auth проверять совместимость; fallback — свой маленький плагин (проверка HMAC + `internalAdapter.createSession`) |
-| Supavisor в transaction mode не поддерживает session-level `SET` | `search_path` задаётся на роли (`alter role ... set search_path`), а не в соединении |
-| Стоимость и доставляемость SMS в KZ | провайдер за интерфейсом; в dev — `console`; бюджетный лимит у провайдера |
-| Пользователь без e-mail не получает уведомления | в профиле предлагать добавить e-mail; позже — уведомления в Telegram через того же бота (бонус) |
-| Двойной запрос `getSession` в RSC | `cache()` + `session.cookieCache` |
+| Legacy JWT secret отозван или будет отозван Supabase | проверка в шаге 11; запасной план — вариант B (ES256 с импортом ключа), меняется только `token.ts` |
+| У номера нет Telegram — вход по телефону невозможен | `checkSendAbility` до отправки + понятная ошибка с предложением e-mail или Google |
+| Баланс Gateway выкачивают ботами | rate limit, `sentinel`, whitelist стран, лимит бюджета в кабинете Gateway |
+| `better-auth-telegram` — сторонний, peer `<1.8` | зафиксировать версии; fallback — свой плагин (HMAC + `internalAdapter.createSession`) |
+| Supavisor transaction mode не держит `SET search_path` | `search_path` задан на роли |
+| Пользователь без e-mail не получает письма-уведомления | в профиле предлагать добавить e-mail; позже — уведомления через бота |
 
-## 5. Порядок выполнения и оценка
+## 5. Порядок и оценка
 
 | # | Шаг | Оценка |
 |---|---|---|
 | 1 | Зависимости, env | 0.5 ч |
-| 2 | Схема `better_auth` | 1 ч |
-| 3 | Конфиг Better Auth + route handler + client | 1.5 ч |
-| 4 | JWT-мост, серверный и браузерный клиенты | 2 ч |
-| 5 | FK, триггер, `claim_email_batch` | 1 ч |
+| 2 | Миграции (`better_auth`, FK, триггер, `claim_email_batch`) | 1.5 ч |
+| 3 | Конфиг Better Auth, route handler, client, письма | 1.5 ч |
+| 4 | Telegram Gateway | 1 ч |
+| 5 | JWT-мост, серверный и браузерный клиенты | 1.5 ч |
 | 6–7 | `lib/auth.ts`, proxy | 1 ч |
-| 8 | UI входа/регистрации (4 способа) + i18n | 4 ч |
-| 9 | Профиль: привязки, удаление | 2 ч |
-| 10 | Миграция пользователей (если нужна) | 2 ч |
-| 11 | Тесты | 2 ч |
-| 12–13 | Внешние сервисы, чистка, README | 1 ч |
+| 8 | Страницы входа и регистрации + i18n | 4 ч |
+| 9 | Профиль: способы входа, удаление | 2 ч |
+| 10 | Тесты | 1.5 ч |
+| 11–12 | Внешние сервисы, чистка, README | 1 ч |
+| | **Итого** | **≈ 15.5 ч** |
 
-**Критерий готовности:** `grep -r "supabase.auth" src tests` пуст; `npm run typecheck`, `npm test`, `npm run test:db` зелёные; вручную проходят все 4 способа входа, привязка в профиле, сброс пароля, удаление аккаунта, Realtime-чат и колокольчик уведомлений, загрузка аватара и фото подарка.
+**Готово, когда:** `npm run typecheck`, `npm test`, `npm run test:db` зелёные; в коде нет вызовов `supabase.auth.*`; вручную проходят все сценарии из шага 10.
