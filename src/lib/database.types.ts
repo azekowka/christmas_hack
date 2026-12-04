@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "assignments": {
+            "ai_requests": {
+                  Row: {
+                    "created_at": string,"id": number,"kind": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: never,"kind": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: never,"kind"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"assignments": {
                   Row: {
                     "created_at": string,"delivery_note": string | null,"gift_bought_at": string | null,"gift_photo_path": string | null,"gift_received_at": string | null,"gift_sent_at": string | null,"giver_id": string,"group_id": string,"id": string,"pickup_code": string | null,"receiver_id": string,"recipient_last_read_at": string,"revealed_at": string | null,"santa_last_read_at": string,"thanks_at": string | null,"thanks_message": string | null
                   }
@@ -102,6 +122,58 @@ isOneToOne: false
     },{
       foreignKeyName: "exclusions_group_id_user_b_fkey"
       columns: ["group_id","user_b"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    }
+                  ]
+                },"gift_idea_runs": {
+                  Row: {
+                    "created_at": string,"giver_id": string,"group_id": string,"id": string,"ideas": NonNullable<Json>,"receiver_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"giver_id": string,"group_id": string,"id"?: string,"ideas": NonNullable<Json>,"receiver_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"giver_id"?: string,"group_id"?: string,"id"?: string,"ideas"?: NonNullable<Json>,"receiver_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gift_idea_runs_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "gift_idea_runs_group_id_giver_id_fkey"
+      columns: ["group_id","giver_id"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    },{
+      foreignKeyName: "gift_idea_runs_group_id_receiver_id_fkey"
+      columns: ["group_id","receiver_id"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    }
+                  ]
+                },"gift_swipes": {
+                  Row: {
+                    "card_key": string,"category": string,"created_at": string,"description": string | null,"emoji": string | null,"group_id": string,"id": string,"price_max": number,"price_min": number,"source": string,"title": string,"user_id": string,"verdict": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "card_key": string,"category": string,"created_at"?: string,"description"?: string | null,"emoji"?: string | null,"group_id": string,"id"?: string,"price_max": number,"price_min": number,"source": string,"title": string,"user_id": string,"verdict": string
+                  }
+                  Update: {
+                    "card_key"?: string,"category"?: string,"created_at"?: string,"description"?: string | null,"emoji"?: string | null,"group_id"?: string,"id"?: string,"price_max"?: number,"price_min"?: number,"source"?: string,"title"?: string,"user_id"?: string,"verdict"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "gift_swipes_group_id_user_id_fkey"
+      columns: ["group_id","user_id"]
 isOneToOne: false
       referencedRelation: "group_members"
       referencedColumns: ["group_id","user_id"]
@@ -319,14 +391,14 @@ isOneToOne: false
                   ]
                 },"wishlists": {
                   Row: {
-                    "dont_gift": string | null,"group_id": string,"interests": string | null,"sizes": string | null,"updated_at": string,"user_id": string
+                    "dont_gift": string | null,"group_id": string,"interests": string | null,"sizes": string | null,"swipe_summary": string | null,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "dont_gift"?: string | null,"group_id": string,"interests"?: string | null,"sizes"?: string | null,"updated_at"?: string,"user_id": string
+                    "dont_gift"?: string | null,"group_id": string,"interests"?: string | null,"sizes"?: string | null,"swipe_summary"?: string | null,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "dont_gift"?: string | null,"group_id"?: string,"interests"?: string | null,"sizes"?: string | null,"updated_at"?: string,"user_id"?: string
+                    "dont_gift"?: string | null,"group_id"?: string,"interests"?: string | null,"sizes"?: string | null,"swipe_summary"?: string | null,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -453,6 +525,9 @@ isOneToOne: true
                            },
 "set_member_team":
 { Args: { "p_group_id": string,"p_team": string,"p_user_id": string }; Returns: undefined
+                           },
+"take_ai_slot":
+{ Args: { "p_kind": string }; Returns: boolean
                            },
 "update_group":
 { Args: { "p_budget": number,"p_currency": string,"p_description"?: string,"p_draw_at": string,"p_exchange_date": string,"p_group_id": string,"p_name": string }; Returns: undefined
