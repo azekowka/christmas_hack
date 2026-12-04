@@ -12,7 +12,8 @@
     "test:db": "RUN_DB_TESTS=1 vitest run tests/db",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts"
+    "db:types": "supabase gen types typescript --local > src/lib/database.types.ts",
+    "test:auth": "RUN_AUTH_TESTS=1 vitest run tests/auth"
   },
   "dependencies": {
     "@better-auth/infra": "^0.4.34",

@@ -539,7 +539,7 @@ const en: Dictionary = {
       {
         title: "What we store",
         items: [
-          "E-mail and password — to log in. The password is stored only as a hash (bcrypt); we never see it.",
+          "Sign-in methods — to access your account: e-mail and password (stored only as a hash, we never see it), phone number (the code arrives in Telegram), Telegram ID and username, Google account (name and e-mail). Visible only to you.",
           "Name and avatar (optional) — visible to members of your groups.",
           "Wishlist: ideas, links, interests, sizes and “please don't give” — only you and your Secret Santa (after the draw) can see it.",
           "Anonymous chat messages — only the two people in the conversation can see them.",

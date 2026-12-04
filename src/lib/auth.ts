@@ -1,14 +1,11 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { getSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-/** Signed-in user for this request (verified with Supabase Auth), or null. */
-export const getCurrentUser = cache(async () => {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user ?? null;
-});
+/** Signed-in user for this request (Better Auth session), or null. */
+export const getCurrentUser = cache(async () => (await getSession())?.user ?? null);
 
 /** Signed-in user + their profile; redirects to /login otherwise. */
 export const requireUser = cache(async () => {
