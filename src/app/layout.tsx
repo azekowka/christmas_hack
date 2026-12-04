@@ -8,14 +8,15 @@ import "./globals.css";
 
 const onest = Onest({ variable: "--font-onest", subsets: ["latin", "cyrillic"], display: "swap" });
 
-const t = getDictionary();
-
-export const metadata: Metadata = {
-  title: { default: t.meta.title, template: `%s · ${t.brand}` },
-  description: t.meta.description,
-  applicationName: t.brand,
-  appleWebApp: { capable: true, title: t.brand, statusBarStyle: "default" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = getDictionary(await getLocale());
+  return {
+    title: { default: t.meta.title, template: `%s · ${t.brand}` },
+    description: t.meta.description,
+    applicationName: t.brand,
+    appleWebApp: { capable: true, title: t.brand, statusBarStyle: "default" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#b9dafe",

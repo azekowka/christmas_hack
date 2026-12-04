@@ -201,11 +201,11 @@ export function Avatar({
   );
 }
 
-export function SantaAvatar({ size = 40 }: { size?: number }) {
+export function SantaAvatar({ size = 40, label = "🎅" }: { size?: number; label?: string }) {
   return (
     <span
       role="img"
-      aria-label="Тайный Санта"
+      aria-label={label}
       className="inline-flex shrink-0 items-center justify-center rounded-full bg-pine-900 ring-2 ring-white"
       style={{ width: size, height: size, fontSize: size * 0.55 }}
     >
@@ -278,15 +278,23 @@ export function EmptyState({ icon, title, text, children }: { icon: string; titl
   );
 }
 
-export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
-  const pct = max > 0 ? Math.round((value / max) * 100) : 0;
+export function ProgressBar({
+  value,
+  max,
+  label,
+  display,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  display?: ReactNode;
+}) {
+  const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div>
       <div className="mb-1 flex justify-between text-sm">
         <span className="font-semibold">{label}</span>
-        <span className="font-bold tabular-nums">
-          {value} / {max}
-        </span>
+        <span className="font-bold tabular-nums">{display ?? `${value} / ${max}`}</span>
       </div>
       <div
         className="h-2.5 overflow-hidden rounded-full bg-pine-100"
@@ -297,8 +305,8 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
         aria-label={label}
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-berry-500 to-gold-400 transition-[width] duration-300 ease-(--ease-out)"
-          style={{ width: `${pct}%` }}
+          className="progress-fill h-full rounded-full bg-gradient-to-r from-berry-500 to-gold-400"
+          style={{ transform: `scaleX(${pct / 100})` }}
         />
       </div>
     </div>

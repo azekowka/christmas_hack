@@ -1,3 +1,5 @@
+import en from "./en";
+import kk from "./kk";
 import ru, { type Dictionary } from "./ru";
 
 export type Locale = "ru" | "kk" | "en";
@@ -5,8 +7,7 @@ export const LOCALES: Locale[] = ["ru", "kk", "en"];
 export const DEFAULT_LOCALE: Locale = "ru";
 export type { Dictionary };
 
-// kk / en will be added here; until then everything falls back to Russian.
-const dictionaries: Record<Locale, Dictionary> = { ru, kk: ru, en: ru };
+const dictionaries: Record<Locale, Dictionary> = { ru, kk, en };
 
 const intlLocale: Record<Locale, string> = { ru: "ru-RU", kk: "kk-KZ", en: "en-US" };
 

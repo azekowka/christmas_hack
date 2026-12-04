@@ -4,7 +4,9 @@ import { getT } from "@/i18n/server";
 import { safeNext } from "@/lib/auth";
 import { LoginForm } from "../forms";
 
-export const metadata: Metadata = { title: "Вход" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).auth.loginTitle };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const t = await getT();
