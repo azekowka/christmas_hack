@@ -13,5 +13,3 @@ export function createAdminClient() {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }
-
-export type AdminSupabase = ReturnType<typeof createAdminClient>;
