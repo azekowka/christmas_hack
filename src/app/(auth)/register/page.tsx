@@ -4,7 +4,9 @@ import { getT } from "@/i18n/server";
 import { safeNext } from "@/lib/auth";
 import { RegisterForm } from "../forms";
 
-export const metadata: Metadata = { title: "Регистрация" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).auth.registerTitle };
+}
 
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   const t = await getT();

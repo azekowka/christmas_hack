@@ -1,9 +1,9 @@
-import { RefreshCw, Trash2, X } from "lucide-react";
+import { RefreshCw, Trash2, Users, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-form";
-import { Alert, Avatar, Badge, Card, CardTitle, PageTitle } from "@/components/ui";
+import { Alert, Avatar, Badge, Card, CardTitle, LinkButton, PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { utcIsoToZonedLocal } from "@/lib/format";
@@ -12,7 +12,9 @@ import { deleteGroup, regenerateInvite, removeExclusion, removeMember, updateGro
 import { GroupForm } from "../../group-form";
 import { ExclusionForm } from "./exclusion-form";
 
-export const metadata: Metadata = { title: "Настройки группы" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).settings.title };
+}
 
 export default async function GroupSettingsPage({ params }: PageProps<"/groups/[id]/settings">) {
   const { id } = await params;
@@ -120,6 +122,10 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
             </ActionButton>
           </div>
           <p className="mt-2 text-xs text-muted">{t.settings.regenerateHint}</p>
+          <LinkButton href={`/groups/${id}/invites`} variant="secondary" className="mt-3 w-full">
+            <Users className="size-4" />
+            {t.group.inviteList}
+          </LinkButton>
         </Card>
       ) : null}
 

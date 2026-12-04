@@ -13,6 +13,7 @@ export type Member = {
   joined_at: string;
   display_name: string;
   avatar_url: string | null;
+  team: string | null;
 };
 
 /**
@@ -36,7 +37,7 @@ export const getGroupContext = cache(async (groupId: string) => {
 
   const { data: rows } = await supabase
     .from("group_members")
-    .select("user_id, role, joined_at, profile:profiles(display_name, avatar_url)")
+    .select("user_id, role, joined_at, team, profile:profiles(display_name, avatar_url)")
     .eq("group_id", groupId)
     .order("joined_at");
 
@@ -46,6 +47,7 @@ export const getGroupContext = cache(async (groupId: string) => {
     joined_at: r.joined_at,
     display_name: r.profile?.display_name ?? "—",
     avatar_url: r.profile?.avatar_url ?? null,
+    team: r.team,
   }));
   const me = members.find((m) => m.user_id === user.id);
   if (!me) notFound();
@@ -61,23 +63,22 @@ export const getGroupContext = cache(async (groupId: string) => {
   };
 });
 
+type PairState = {
+  thread_id: string;
+  gift_sent_at: string | null;
+  delivery_note: string | null;
+  pickup_code: string | null;
+  gift_received_at: string | null;
+  revealed_at: string | null;
+  thanks_message: string | null;
+  thanks_at: string | null;
+  gift_photo_path: string | null;
+  unread: number;
+};
+
 export type MyExchange = {
-  as_santa: {
-    thread_id: string;
-    receiver_id: string;
-    gift_bought_at: string | null;
-    gift_received_at: string | null;
-    revealed_at: string | null;
-    unread: number;
-  } | null;
-  as_recipient: {
-    thread_id: string;
-    gift_bought: boolean;
-    gift_received_at: string | null;
-    revealed_at: string | null;
-    santa_id: string | null;
-    unread: number;
-  } | null;
+  as_santa: (PairState & { receiver_id: string; gift_bought_at: string | null }) | null;
+  as_recipient: (PairState & { gift_bought: boolean; santa_id: string | null }) | null;
 };
 
 export async function getMyExchange(groupId: string): Promise<MyExchange> {

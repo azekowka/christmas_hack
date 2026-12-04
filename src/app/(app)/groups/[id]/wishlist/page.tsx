@@ -8,9 +8,12 @@ import { getT } from "@/i18n/server";
 import { getGroupContext } from "@/lib/groups";
 import { deleteWishlistItem } from "../../actions";
 import { WishlistItems } from "../wishlist-view";
+import { DeliveryForm } from "../exchange-forms";
 import { AddItemForm, WishlistInfoForm } from "./forms";
 
-export const metadata: Metadata = { title: "Мой вишлист" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).wishlist.title };
+}
 
 export default async function WishlistPage({ params, searchParams }: PageProps<"/groups/[id]/wishlist">) {
   const { id } = await params;
@@ -18,7 +21,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
   const t = await getT();
   const { group, user, supabase } = await getGroupContext(id);
 
-  const [{ data: items }, { data: info }] = await Promise.all([
+  const [{ data: items }, { data: info }, { data: delivery }] = await Promise.all([
     supabase
       .from("wishlist_items")
       .select("id, title, comment, url")
@@ -26,6 +29,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
       .eq("user_id", user.id)
       .order("position"),
     supabase.from("wishlists").select("interests, sizes, dont_gift").eq("group_id", id).eq("user_id", user.id).maybeSingle(),
+    supabase.from("delivery_preferences").select("method, details").eq("group_id", id).eq("user_id", user.id).maybeSingle(),
   ]);
 
   return (
@@ -64,6 +68,12 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
       <Card>
         <CardTitle icon="🧦">{t.wishlist.about}</CardTitle>
         <WishlistInfoForm groupId={id} defaults={info ?? { interests: null, sizes: null, dont_gift: null }} />
+      </Card>
+
+      <Card id="delivery" className="scroll-mt-20">
+        <CardTitle icon="📦">{t.group.deliveryTitle}</CardTitle>
+        <p className="mb-3 text-sm text-muted">{t.group.deliveryText}</p>
+        <DeliveryForm groupId={id} defaults={delivery ?? { method: "in_person", details: null }} />
       </Card>
     </div>
   );

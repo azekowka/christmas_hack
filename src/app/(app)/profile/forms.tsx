@@ -5,6 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { ActionForm, PendingSubmit } from "@/components/action-form";
 import { Alert, Avatar, Button, Field, Input } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import { toWebp } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAccount, removeAvatar, setAvatar, updateProfile } from "./actions";
 
@@ -36,22 +37,6 @@ export function ProfileForm({ name, emailNotifications }: { name: string; emailN
   );
 }
 
-/** Square-crops and resizes an image to 256×256 WebP in the browser (also strips EXIF/GPS data). */
-async function resizeToWebp(file: File, size = 256): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas");
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
-  if (!blob || blob.type !== "image/webp") throw new Error("webp");
-  return blob;
-}
-
 export function AvatarUploader({ userId, name, url }: { userId: string; name: string; url: string | null }) {
   const { t } = useT();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,7 +48,7 @@ export function AvatarUploader({ userId, name, url }: { userId: string; name: st
     setError(null);
     startTransition(async () => {
       try {
-        const blob = await resizeToWebp(file);
+        const blob = await toWebp(file, { size: 256, square: true });
         const path = `${userId}/${crypto.randomUUID()}.webp`;
         const { error: uploadError } = await createClient()
           .storage.from("avatars")
