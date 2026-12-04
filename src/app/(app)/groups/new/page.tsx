@@ -6,7 +6,9 @@ import { addDays, todayIn } from "@/lib/format";
 import { createGroup } from "../actions";
 import { GroupForm } from "../group-form";
 
-export const metadata: Metadata = { title: "Новая группа" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).groupForm.createTitle };
+}
 
 export default async function NewGroupPage() {
   const t = await getT();
