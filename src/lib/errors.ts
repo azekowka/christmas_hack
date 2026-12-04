@@ -21,6 +21,15 @@ const KNOWN_CODES = new Set([
   "invalid_message",
   "too_early_to_reveal",
   "rate_limited",
+  "grinch_before_draw",
+  "grinch_not_collecting",
+  "grinch_not_enough_gifts",
+  "grinch_not_playing",
+  "grinch_not_your_turn",
+  "grinch_bad_gift",
+  "grinch_own_gift",
+  "grinch_frozen",
+  "grinch_no_steal_back",
 ]);
 
 /**

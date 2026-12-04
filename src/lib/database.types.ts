@@ -87,6 +87,58 @@ isOneToOne: false
       referencedColumns: ["group_id","user_id"]
     }
                   ]
+                },"grinch_games": {
+                  Row: {
+                    "blocked_gift": string | null,"current_player": string | null,"group_id": string,"players": (string)[],"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_gift"?: string | null,"current_player"?: string | null,"group_id": string,"players"?: (string)[],"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "blocked_gift"?: string | null,"current_player"?: string | null,"group_id"?: string,"players"?: (string)[],"status"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "grinch_games_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: true
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"grinch_gifts": {
+                  Row: {
+                    "added_by": string,"group_id": string,"holder_id": string | null,"id": string,"opened_at": string | null,"steals": number,"title": string,"wrapping": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by": string,"group_id": string,"holder_id"?: string | null,"id"?: string,"opened_at"?: string | null,"steals"?: number,"title": string,"wrapping": string
+                  }
+                  Update: {
+                    "added_by"?: string,"group_id"?: string,"holder_id"?: string | null,"id"?: string,"opened_at"?: string | null,"steals"?: number,"title"?: string,"wrapping"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "grinch_gifts_group_id_added_by_fkey"
+      columns: ["group_id","added_by"]
+isOneToOne: true
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    },{
+      foreignKeyName: "grinch_gifts_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "grinch_games"
+      referencedColumns: ["group_id"]
+    },{
+      foreignKeyName: "grinch_gifts_holder_id_fkey"
+      columns: ["holder_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"group_members": {
                   Row: {
                     "group_id": string,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
@@ -267,6 +319,30 @@ isOneToOne: true
 { Args: { "p_group_id": string }; Returns: {
               "giver_id": string,"receiver_id": string,"revealed_at": string
             }[]
+                           },
+"grinch_add_gift":
+{ Args: { "p_group_id": string,"p_title": string,"p_wrapping": string }; Returns: undefined
+                           },
+"grinch_finish":
+{ Args: { "p_group_id": string }; Returns: undefined
+                           },
+"grinch_open_gift":
+{ Args: { "p_gift_id": string,"p_group_id": string }; Returns: undefined
+                           },
+"grinch_open_round":
+{ Args: { "p_group_id": string }; Returns: undefined
+                           },
+"grinch_remove_gift":
+{ Args: { "p_group_id": string }; Returns: undefined
+                           },
+"grinch_start":
+{ Args: { "p_group_id": string }; Returns: undefined
+                           },
+"grinch_state":
+{ Args: { "p_group_id": string }; Returns: Json
+                           },
+"grinch_steal":
+{ Args: { "p_gift_id": string,"p_group_id": string }; Returns: undefined
                            },
 "join_group":
 { Args: { "p_code": string }; Returns: string

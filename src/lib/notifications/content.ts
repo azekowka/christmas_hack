@@ -17,6 +17,7 @@ type Data = {
   not_bought?: boolean;
   reason?: string;
   count?: number;
+  gift?: string;
 };
 
 /** Text + link for a notification, shared by the in-app list and e-mails. */
@@ -69,6 +70,10 @@ export function describeNotification(
       return { text: fmt(types.removed_from_group, vars), href: "/groups" };
     case "organizer_transferred":
       return { text: fmt(types.organizer_transferred, vars), href: groupHref };
+    case "grinch_open":
+    case "grinch_turn":
+    case "grinch_stolen":
+      return { text: fmt(types[n.type], { ...vars, gift: d.gift ?? "" }), href: `${groupHref}/grinch` };
     default:
       return { text: types.unknown, href: groupHref };
   }

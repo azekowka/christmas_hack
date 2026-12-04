@@ -419,3 +419,57 @@ export async function markChatRead(groupId: string, as: "santa" | "recipient") {
   const { supabase } = await requireUser();
   await supabase.rpc("mark_thread_read", { p_group_id: groupId, p_as: as });
 }
+
+/* ------------------------------------------------------------------ */
+/* Grinch (White Elephant bonus round)                                 */
+/* ------------------------------------------------------------------ */
+
+const GRINCH_OPS = {
+  launch: "grinch_open_round",
+  start: "grinch_start",
+  finish: "grinch_finish",
+  remove: "grinch_remove_gift",
+} as const;
+
+export async function grinchOp(groupId: string, op: keyof typeof GRINCH_OPS): Promise<ActionState> {
+  assertUuid(groupId);
+  if (!(op in GRINCH_OPS)) throw new Error("invalid op");
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc(GRINCH_OPS[op], { p_group_id: groupId });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function grinchMove(groupId: string, move: "open" | "steal", giftId: string): Promise<ActionState> {
+  assertUuid(groupId, giftId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc(move === "steal" ? "grinch_steal" : "grinch_open_gift", {
+    p_group_id: groupId,
+    p_gift_id: giftId,
+  });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+const grinchGiftSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  wrapping: z.string().trim().min(1).max(80),
+});
+
+export async function grinchAddGift(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const parsed = grinchGiftSchema.safeParse({ title: formData.get("title") ?? "", wrapping: formData.get("wrapping") ?? "" });
+  if (!parsed.success) return { error: t.errors.validation };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("grinch_add_gift", {
+    p_group_id: groupId,
+    p_title: parsed.data.title,
+    p_wrapping: parsed.data.wrapping,
+  });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
