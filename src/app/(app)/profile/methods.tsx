@@ -1,15 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useState } from "react";
+import { TelegramWidget, errorText } from "@/app/(auth)/forms";
 import { SubmitButton } from "@/components/client-ui";
 import { Alert, Field, Input, buttonClass } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { useT } from "@/i18n/client";
 import { authClient } from "@/lib/auth/client";
-import { authErrorKey } from "@/lib/auth/errors";
 import type { ActionState } from "@/lib/errors";
-import { normalizePhone } from "@/lib/phone";
+import { isAllowedPhone, normalizePhone } from "@/lib/phone";
 import { addEmailLogin } from "./actions";
 
 export type Methods = { email: string | null; google: string | null; telegram: boolean; phone: string | null };
@@ -54,11 +54,11 @@ function PhoneLink() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errText = (e: unknown) => (t.errors as Record<string, string>)[authErrorKey({ body: e })] ?? t.errors.unknown;
+  const errText = (e: unknown) => errorText(t, e);
 
   async function send() {
     const normalized = normalizePhone(phone);
-    if (!normalized) return setError(t.errors.phone_invalid);
+    if (!normalized || !isAllowedPhone(normalized)) return setError(t.errors.phone_invalid);
     setBusy(true);
     setError(null);
     const res = await authClient.phoneNumber.sendOtp({ phoneNumber: normalized });
@@ -107,30 +107,17 @@ function PhoneLink() {
 
 function TelegramLink({ onLinked }: { onLinked: () => void }) {
   const { t } = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let widget: { destroy: () => void } | null = null;
-    let cancelled = false;
-    void authClient
-      .initTelegramWidget(el, { size: "medium" }, async (data) => {
-        const res = await authClient.linkTelegram(data);
-        if (res.error) setError(t.errors.social_taken);
-        else onLinked();
-      })
-      .then((w) => (cancelled ? w.destroy() : (widget = w)))
-      .catch(() => setError(t.errors.oauth));
-    return () => {
-      cancelled = true;
-      widget?.destroy();
-    };
-  }, [onLinked, t.errors.oauth, t.errors.social_taken]);
   return (
     <div className="w-full pt-2">
-      <div ref={ref} />
-      {error ? <Alert tone="error">{error}</Alert> : null}
+      <TelegramWidget
+        size="medium"
+        onAuth={async (data) => {
+          const res = await authClient.linkTelegram(data);
+          if (res.error) return errorText(t, res.error);
+          onLinked();
+          return null;
+        }}
+      />
     </div>
   );
 }
@@ -159,7 +146,7 @@ export function SignInMethods({ methods }: { methods: Methods }) {
         className={buttonClass("ghost", "sm")}
         onClick={async () => {
           const res = await run();
-          if (res.error) setError(t.errors.unknown);
+          if (res.error) setError(errorText(t, res.error));
           else refresh();
         }}
       >

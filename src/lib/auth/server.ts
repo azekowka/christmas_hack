@@ -1,5 +1,6 @@
 import "server-only";
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { phoneNumber } from "better-auth/plugins";
 import { dash, sentinel } from "@better-auth/infra";
@@ -7,6 +8,7 @@ import { telegram } from "better-auth-telegram";
 import { Pool } from "pg";
 import { LOCALES, type Locale } from "@/i18n";
 import { sendAuthEmail } from "@/lib/auth/email";
+import { isStrongPassword } from "@/lib/auth/errors";
 import { publicEnv, serverEnv } from "@/lib/env";
 import { isAllowedPhone, phonePlaceholderEmail } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,6 +21,7 @@ const getPool = () => (globalForPool.__authPool ??= new Pool({ connectionString:
 
 const AVATAR_BUCKET = "avatars";
 const isProd = process.env.NODE_ENV === "production";
+const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
 
 function localeFromCookie(cookieHeader: string | null | undefined): Locale {
   const value = cookieHeader?.match(/(?:^|;\s*)locale=([a-z]{2})/)?.[1];
@@ -62,10 +65,24 @@ function createAuth() {
       },
       changeEmail: {
         enabled: true,
+        // phone / Telegram accounts hold an unverified placeholder: let them set a real address
+        // (it stays unverified until the link is clicked, so it is not trusted anywhere before that)
+        updateEmailWithoutVerification: true,
         sendChangeEmailConfirmation: ({ user, newEmail, url }) =>
           sendAuthEmail("change", { ...user, email: newEmail }, url),
       },
       deleteUser: { enabled: true, beforeDelete: prepareAccountDeletion },
+    },
+    hooks: {
+      // Password rule at the trust boundary: applies to every path that sets a password.
+      before: createAuthMiddleware(async (ctx) => {
+        if (!PASSWORD_PATHS.has(ctx.path)) return;
+        const body = (ctx.body ?? {}) as { password?: unknown; newPassword?: unknown };
+        const pw = body.newPassword ?? body.password;
+        if (typeof pw === "string" && !isStrongPassword(pw)) {
+          throw new APIError("BAD_REQUEST", { code: "PASSWORD_TOO_WEAK", message: "PASSWORD_TOO_WEAK" });
+        }
+      }),
     },
     databaseHooks: {
       user: {
