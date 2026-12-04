@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Avatar, SantaAvatar } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { maskEnabled } from "@/lib/ai/mask";
 import { getGroupContext, getMyExchange } from "@/lib/groups";
 import type { ChatMessage } from "../../../actions";
 import { Chat } from "./chat";
@@ -68,6 +69,7 @@ export default async function ChatPage({ params }: PageProps<"/groups/[id]/chat/
         as={as}
         initialMessages={(messages ?? []) as ChatMessage[]}
         emptyText={t.chat.empty}
+        canMask={maskEnabled()}
       />
     </div>
   );

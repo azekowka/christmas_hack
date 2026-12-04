@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { maskEnabled, maskMessage } from "@/lib/ai/mask";
 import { requireUser } from "@/lib/auth";
 import { runDraw } from "@/lib/draw/run";
 import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
@@ -385,6 +386,32 @@ export async function sendChatMessage(
   return {
     message: { id: data.id, sender_side: data.sender_side, body: data.body, created_at: data.created_at },
   };
+}
+
+// shortcut: in-memory per server instance, move to the db if someone burns the key
+const maskHits = new Map<string, number[]>();
+
+export async function maskChatMessage(groupId: string, body: string): Promise<{ text?: string; removedIdentity?: boolean; error?: string }> {
+  assertUuid(groupId);
+  const text = String(body).trim().slice(0, 2000);
+  const { user, supabase } = await requireUser();
+  const t = await getT();
+  if (!text || !maskEnabled()) return { error: t.chat.maskFailed };
+
+  const { data: mine } = await supabase.from("assignments").select("id").eq("group_id", groupId).eq("giver_id", user.id).maybeSingle();
+  if (!mine) throw new Error("not santa here");
+
+  const now = Date.now();
+  const hits = (maskHits.get(user.id) ?? []).filter((at) => now - at < 60_000);
+  if (hits.length >= 10) return { error: t.chat.maskRateLimited };
+  maskHits.set(user.id, [...hits, now]);
+
+  try {
+    return await maskMessage(text);
+  } catch (e) {
+    console.error("[mask]", e);
+    return { error: t.chat.maskFailed };
+  }
 }
 
 export async function markChatRead(groupId: string, as: "santa" | "recipient") {
