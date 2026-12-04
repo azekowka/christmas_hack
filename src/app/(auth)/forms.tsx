@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/client-ui";
 import { Alert, Field, Input } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { useT } from "@/i18n/client";
 import type { ActionState } from "@/lib/errors";
 import { forgotPassword, login, register, resetPassword } from "./actions";
+import { PhoneForm, SocialButtons } from "./social";
 
 const initial: ActionState = {};
 
-export function LoginForm({ next }: { next?: string }) {
+function EmailLoginForm({ next }: { next?: string }) {
   const { t } = useT();
   const [state, action] = useActionState(login, initial);
   return (
@@ -45,7 +46,44 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function RegisterForm({ next }: { next?: string }) {
+/** Sign-in: e-mail + password or phone (code in Telegram), plus Google and Telegram. */
+export function LoginForm({ next, google }: { next?: string; google: boolean }) {
+  const { t } = useT();
+  const [tab, setTab] = useState<"email" | "phone">("email");
+  return (
+    <div>
+      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-pine-50 p-1 text-sm font-bold">
+        {(["email", "phone"] as const).map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`rounded-xl px-3 py-2 transition ${tab === id ? "bg-white text-pine-800 shadow-sm" : "text-muted"}`}
+          >
+            {id === "email" ? t.auth.tabEmail : t.auth.tabPhone}
+          </button>
+        ))}
+      </div>
+      {tab === "email" ? <EmailLoginForm next={next} /> : <PhoneForm next={next} />}
+      <SocialButtons next={next} google={google} />
+      {tab === "phone" ? (
+        <p className="mt-4 text-center text-sm text-muted">
+          {t.auth.noAccount}{" "}
+          <Link
+            href={next ? `/register?next=${encodeURIComponent(next)}` : "/register"}
+            className="font-bold text-berry-600 underline-offset-4 hover:underline"
+          >
+            {t.auth.toRegister}
+          </Link>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function RegisterForm({ next, google }: { next?: string; google: boolean }) {
   const { t } = useT();
   const [state, action] = useActionState(register, initial);
 
@@ -59,6 +97,7 @@ export function RegisterForm({ next }: { next?: string }) {
   }
 
   return (
+    <div>
     <form action={action} className="space-y-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field label={t.auth.name} htmlFor="name" hint={t.auth.nameHint} error={state.fieldErrors?.name}>
@@ -93,6 +132,8 @@ export function RegisterForm({ next }: { next?: string }) {
         </Link>
       </p>
     </form>
+    <SocialButtons next={next} google={google} />
+    </div>
   );
 }
 
@@ -118,11 +159,12 @@ export function ForgotForm() {
   );
 }
 
-export function ResetForm() {
+export function ResetForm({ token }: { token: string }) {
   const { t } = useT();
   const [state, action] = useActionState(resetPassword, initial);
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="token" value={token} />
       <Field label={t.auth.newPassword} htmlFor="password" hint={t.auth.passwordHint}>
         <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
