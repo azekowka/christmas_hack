@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "assignments": {
                   Row: {
-                    "created_at": string,"gift_bought_at": string | null,"gift_received_at": string | null,"giver_id": string,"group_id": string,"id": string,"receiver_id": string,"recipient_last_read_at": string,"revealed_at": string | null,"santa_last_read_at": string
+                    "created_at": string,"gift_bought_at": string | null,"gift_received_at": string | null,"giver_id": string,"group_id": string,"id": string,"leaf_salt": string,"receiver_id": string,"recipient_last_read_at": string,"revealed_at": string | null,"santa_last_read_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id": string,"group_id": string,"id"?: string,"receiver_id": string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
+                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id": string,"group_id": string,"id"?: string,"leaf_salt"?: string,"receiver_id": string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id"?: string,"group_id"?: string,"id"?: string,"receiver_id"?: string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
+                    "created_at"?: string,"gift_bought_at"?: string | null,"gift_received_at"?: string | null,"giver_id"?: string,"group_id"?: string,"id"?: string,"leaf_salt"?: string,"receiver_id"?: string,"recipient_last_read_at"?: string,"revealed_at"?: string | null,"santa_last_read_at"?: string
                   }
                   Relationships: [
                     {
@@ -53,6 +53,26 @@ isOneToOne: true
 isOneToOne: true
       referencedRelation: "group_members"
       referencedColumns: ["group_id","user_id"]
+    }
+                  ]
+                },"draw_proofs": {
+                  Row: {
+                    "created_at": string,"group_id": string,"id": string,"leaves": (string)[],"ots": string | null,"root": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"group_id": string,"id"?: string,"leaves": (string)[],"ots"?: string | null,"root": string,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"group_id"?: string,"id"?: string,"leaves"?: (string)[],"ots"?: string | null,"root"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "draw_proofs_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "groups"
+      referencedColumns: ["id"]
     }
                   ]
                 },"exclusions": {

@@ -8,6 +8,7 @@ import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { maskEnabled, maskMessage } from "@/lib/ai/mask";
 import { requireUser } from "@/lib/auth";
+import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDraw } from "@/lib/draw/run";
 import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
 import { zonedLocalToUtcIso } from "@/lib/format";
@@ -245,6 +246,7 @@ export async function drawNow(groupId: string): Promise<ActionState> {
     return { error: errorMessage(t, result.error) };
   }
   sendEmailsLater();
+  after(() => stampPendingProofs(groupId));
   refreshGroup(groupId);
   return { ok: true };
 }
