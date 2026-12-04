@@ -2,7 +2,7 @@ import { Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
-import { Alert, Card, CardTitle, PageTitle } from "@/components/ui";
+import { Alert, Card, CardTitle, LinkButton, PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { getGroupContext } from "@/lib/groups";
@@ -21,7 +21,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
   const t = await getT();
   const { group, user, supabase } = await getGroupContext(id);
 
-  const [{ data: items }, { data: info }, { data: delivery }] = await Promise.all([
+  const [{ data: items }, { data: info }, { data: delivery }, { data: swipes }] = await Promise.all([
     supabase
       .from("wishlist_items")
       .select("id, title, comment, url")
@@ -30,7 +30,10 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
       .order("position"),
     supabase.from("wishlists").select("interests, sizes, dont_gift").eq("group_id", id).eq("user_id", user.id).maybeSingle(),
     supabase.from("delivery_preferences").select("method, details").eq("group_id", id).eq("user_id", user.id).maybeSingle(),
+    supabase.from("gift_swipes").select("verdict").eq("group_id", id).eq("user_id", user.id),
   ]);
+  const seen = swipes?.length ?? 0;
+  const likes = (swipes ?? []).filter((s) => s.verdict !== "dislike").length;
 
   return (
     <div className="space-y-4">
@@ -39,6 +42,23 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
       </Link>
       <PageTitle subtitle={`🔒 ${t.wishlist.subtitle}`}>{t.wishlist.title}</PageTitle>
       {welcome ? <Alert tone="success">{fmt(t.wishlist.welcome, { name: group.name })}</Alert> : null}
+
+      <Card>
+        <CardTitle icon="💘">{t.gifts.entryTitle}</CardTitle>
+        <p className="mb-3 text-sm text-muted">
+          {seen > 0 ? fmt(t.gifts.entryStats, { seen, likes }) : t.gifts.entryText}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <LinkButton href={`/groups/${id}/swipe`} variant={seen > 0 ? "secondary" : "primary"}>
+            {t.gifts.entryCta}
+          </LinkButton>
+          {seen > 0 ? (
+            <LinkButton href={`/groups/${id}/swipe/results`} variant="secondary">
+              {t.gifts.seeResults}
+            </LinkButton>
+          ) : null}
+        </div>
+      </Card>
 
       <Card>
         <CardTitle icon="🎁">{t.wishlist.items}</CardTitle>

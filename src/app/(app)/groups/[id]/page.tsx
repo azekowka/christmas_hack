@@ -423,9 +423,14 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
         <p className="mb-3 text-sm text-muted">
           {myItems > 0 ? fmt(t.group.myWishlistItems, { count: myItems }) : t.group.myWishlistText}
         </p>
-        <LinkButton href={`/groups/${id}/wishlist`} variant={myItems > 0 ? "secondary" : "primary"} className="w-full">
-          {myItems > 0 ? t.group.editWishlist : t.group.fillWishlist}
-        </LinkButton>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <LinkButton href={`/groups/${id}/wishlist`} variant={myItems > 0 ? "secondary" : "primary"} className="w-full">
+            {myItems > 0 ? t.group.editWishlist : t.group.fillWishlist}
+          </LinkButton>
+          <LinkButton href={`/groups/${id}/swipe`} variant="secondary" className="w-full">
+            💘 {t.gifts.entryCta}
+          </LinkButton>
+        </div>
       </Card>
 
       {/* ---------------- members ---------------- */}

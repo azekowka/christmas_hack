@@ -1,5 +1,9 @@
 import { toIntlLocale, type Locale } from "@/i18n";
 
+export function formatPriceRange(min: number, max: number, currency: string, locale: Locale = "ru") {
+  return `${formatMoney(min, currency, locale)} – ${formatMoney(max, currency, locale)}`;
+}
+
 export function formatMoney(amount: number, currency: string, locale: Locale = "ru") {
   try {
     return new Intl.NumberFormat(toIntlLocale(locale), {
