@@ -68,14 +68,18 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (user && (pathname === "/login" || pathname === "/register")) {
-    const url = request.nextUrl.clone();
-    const next = request.nextUrl.searchParams.get("next");
-    url.pathname = next && next.startsWith("/") && !next.startsWith("//") ? next : "/groups";
-    url.search = "";
-    const redirect = NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(sameSiteTarget(request, request.nextUrl.searchParams.get("next")));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   }
 
   return response;
+}
+
+/** Where to send an already signed-in user: only same-site paths (no open redirects). */
+function sameSiteTarget(request: NextRequest, next: string | null) {
+  const fallback = new URL("/groups", request.url);
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
+  const url = new URL(next, request.url);
+  return url.origin === request.nextUrl.origin ? url : fallback;
 }

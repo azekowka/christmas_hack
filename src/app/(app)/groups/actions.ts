@@ -1,0 +1,396 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { z } from "zod";
+import { fmt } from "@/i18n";
+import { getT } from "@/i18n/server";
+import { requireUser } from "@/lib/auth";
+import { runDraw } from "@/lib/draw/run";
+import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
+import { zonedLocalToUtcIso } from "@/lib/format";
+import { isUuid } from "@/lib/groups";
+import { processEmailQueue } from "@/lib/notifications/email";
+
+/* Every action re-authenticates and relies on RLS / checked database
+ * functions for authorization: bound arguments (group ids etc.) come from
+ * the browser and are never trusted on their own. */
+
+const sendEmailsLater = () =>
+  after(async () => {
+    await processEmailQueue().catch((e) => console.error("[email]", e));
+  });
+
+function refreshGroup(groupId: string) {
+  revalidatePath(`/groups/${groupId}`, "layout");
+  revalidatePath("/groups");
+}
+
+async function fail(error: { message?: string; code?: string } | null): Promise<ActionState> {
+  const t = await getT();
+  return { error: errorMessage(t, errorCode(error)) };
+}
+
+function assertUuid(...ids: string[]) {
+  for (const id of ids) if (!isUuid(id)) throw new Error("invalid id");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group create / update / delete                                     */
+/* ------------------------------------------------------------------ */
+
+const groupSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(1000).optional().default(""),
+  budget: z.coerce.number().int().positive().max(100_000_000),
+  currency: z.enum(["KZT", "RUB", "USD", "EUR"]),
+  // wall-clock time in the group's time zone, from <input type="datetime-local">
+  draw_at_local: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+    .optional(),
+  exchange_date: z.iso.date(),
+  timezone: z.string().max(64).optional(),
+});
+
+function parseGroup(formData: FormData) {
+  const raw = Object.fromEntries(formData);
+  return groupSchema.safeParse({ ...raw, draw_at_local: raw.draw_at_local || undefined });
+}
+
+export async function createGroup(_: ActionState, formData: FormData): Promise<ActionState> {
+  const t = await getT();
+  const { supabase } = await requireUser();
+  const parsed = parseGroup(formData);
+  if (!parsed.success) {
+    return { error: t.errors.validation, fieldErrors: fieldErrors(parsed.error.issues, t.errors.validation) };
+  }
+  const g = parsed.data;
+  const timezone = g.timezone && isValidTimeZone(g.timezone) ? g.timezone : "Asia/Almaty";
+  const drawAt = g.draw_at_local ? zonedLocalToUtcIso(g.draw_at_local, timezone) : null;
+  if (!drawAt) return { error: t.errors.invalid_dates, fieldErrors: { draw_at_local: t.errors.invalid_dates } };
+
+  const { data, error } = await supabase.rpc("create_group", {
+    p_name: g.name,
+    p_description: g.description,
+    p_budget: g.budget,
+    p_currency: g.currency,
+    p_draw_at: drawAt,
+    p_exchange_date: g.exchange_date,
+    p_timezone: timezone,
+  });
+  if (error) return fail(error);
+  revalidatePath("/groups");
+  redirect(`/groups/${data}`);
+}
+
+export async function updateGroup(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { supabase } = await requireUser();
+  const parsed = parseGroup(formData);
+  if (!parsed.success) {
+    return { error: t.errors.validation, fieldErrors: fieldErrors(parsed.error.issues, t.errors.validation) };
+  }
+  const g = parsed.data;
+  const { data: current } = await supabase.from("groups").select("draw_at, timezone").eq("id", groupId).single();
+  if (!current) return { error: t.errors.not_a_member };
+  const drawAt = g.draw_at_local ? zonedLocalToUtcIso(g.draw_at_local, current.timezone) : current.draw_at;
+  if (!drawAt) return { error: t.errors.invalid_dates };
+
+  const { error } = await supabase.rpc("update_group", {
+    p_group_id: groupId,
+    p_name: g.name,
+    p_description: g.description,
+    p_budget: g.budget,
+    p_currency: g.currency,
+    p_draw_at: drawAt,
+    p_exchange_date: g.exchange_date,
+  });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true, message: t.common.saved };
+}
+
+export async function deleteGroup(groupId: string): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("delete_group", { p_group_id: groupId });
+  if (error) return fail(error);
+  revalidatePath("/groups");
+  redirect("/groups");
+}
+
+function isValidTimeZone(tz: string) {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function fieldErrors(issues: z.core.$ZodIssue[] | undefined, message: string) {
+  const out: Record<string, string> = {};
+  for (const i of issues ?? []) out[String(i.path[0])] ??= message;
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Membership                                                          */
+/* ------------------------------------------------------------------ */
+
+export async function joinByCode(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await requireUser();
+  const code = String(formData.get("code") ?? "").slice(0, 32);
+  const { data, error } = await supabase.rpc("join_group", { p_code: code });
+  if (error) return fail(error);
+  sendEmailsLater();
+  revalidatePath("/groups");
+  redirect(`/groups/${data}/wishlist?welcome=1`);
+}
+
+export async function leaveGroup(groupId: string): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("leave_group", { p_group_id: groupId });
+  if (error) return fail(error);
+  sendEmailsLater();
+  revalidatePath("/groups");
+  redirect("/groups");
+}
+
+export async function removeMember(groupId: string, userId: string): Promise<ActionState> {
+  assertUuid(groupId, userId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("remove_member", { p_group_id: groupId, p_user_id: userId });
+  if (error) return fail(error);
+  sendEmailsLater();
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function regenerateInvite(groupId: string): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("regenerate_invite_code", { p_group_id: groupId });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Exclusions                                                          */
+/* ------------------------------------------------------------------ */
+
+export async function addExclusion(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { supabase } = await requireUser();
+  const ids = [...new Set(formData.getAll("members").map(String))].filter(isUuid);
+  if (ids.length < 2) return { error: t.settings.selectAtLeastTwo };
+
+  const rows: { group_id: string; user_a: string; user_b: string }[] = [];
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const [user_a, user_b] = [ids[i], ids[j]].sort();
+      rows.push({ group_id: groupId, user_a, user_b });
+    }
+  // RLS: only the organizer, only before the draw
+  const { error } = await supabase
+    .from("exclusions")
+    .upsert(rows, { onConflict: "group_id,user_a,user_b", ignoreDuplicates: true });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function removeExclusion(groupId: string, exclusionId: string): Promise<ActionState> {
+  assertUuid(groupId, exclusionId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("exclusions").delete().eq("id", exclusionId).eq("group_id", groupId);
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Draw                                                                */
+/* ------------------------------------------------------------------ */
+
+export async function drawNow(groupId: string): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { user, supabase } = await requireUser();
+
+  // authorization: only an organizer of this group may start the draw
+  const { data: me } = await supabase
+    .from("group_members")
+    .select("role")
+    .eq("group_id", groupId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (me?.role !== "organizer") return { error: t.errors.not_organizer };
+
+  const result = await runDraw(groupId, { automatic: false });
+  if (!result.ok) {
+    if (result.error === "impossible" && result.blocked?.length) {
+      const { data: names } = await supabase.from("profiles").select("display_name").in("id", result.blocked);
+      return {
+        error: fmt(t.errors.impossible_blocked, {
+          names: (names ?? []).map((n) => n.display_name).join(", "),
+        }),
+      };
+    }
+    return { error: errorMessage(t, result.error) };
+  }
+  sendEmailsLater();
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Statuses & reveal                                                   */
+/* ------------------------------------------------------------------ */
+
+export async function setGiftBought(groupId: string, value: boolean): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("mark_gift_bought", { p_group_id: groupId, p_value: value });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function setGiftReceived(groupId: string, value: boolean): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("mark_gift_received", { p_group_id: groupId, p_value: value });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function revealMyself(groupId: string): Promise<ActionState> {
+  assertUuid(groupId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("reveal_myself", { p_group_id: groupId });
+  if (error) return fail(error);
+  sendEmailsLater();
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Wishlist                                                            */
+/* ------------------------------------------------------------------ */
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === "" ? null : v));
+
+const itemSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  comment: optionalText(1000),
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || /^https?:\/\/\S+$/i.test(v), "url"),
+});
+
+export async function addWishlistItem(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { user, supabase } = await requireUser();
+  const parsed = itemSchema.safeParse({
+    title: formData.get("title") ?? "",
+    comment: formData.get("comment") ?? "",
+    url: formData.get("url") ?? "",
+  });
+  if (!parsed.success) {
+    return { error: t.errors.validation, fieldErrors: fieldErrors(parsed.error.issues, t.errors.validation) };
+  }
+  const { count } = await supabase
+    .from("wishlist_items")
+    .select("id", { count: "exact", head: true })
+    .eq("group_id", groupId)
+    .eq("user_id", user.id);
+  if ((count ?? 0) >= 30) return { error: t.errors.rate_limited };
+
+  const { error } = await supabase
+    .from("wishlist_items")
+    .insert({ group_id: groupId, user_id: user.id, position: count ?? 0, ...parsed.data });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function deleteWishlistItem(groupId: string, itemId: string): Promise<ActionState> {
+  assertUuid(groupId, itemId);
+  const { user, supabase } = await requireUser();
+  const { error } = await supabase.from("wishlist_items").delete().eq("id", itemId).eq("user_id", user.id);
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function saveWishlistInfo(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { user, supabase } = await requireUser();
+  const parsed = z
+    .object({ interests: optionalText(1000), sizes: optionalText(300), dont_gift: optionalText(1000) })
+    .safeParse({
+      interests: formData.get("interests") ?? "",
+      sizes: formData.get("sizes") ?? "",
+      dont_gift: formData.get("dont_gift") ?? "",
+    });
+  if (!parsed.success) return { error: t.errors.validation };
+  // the row is created together with the membership; RLS limits this to my own wishlist
+  const { error } = await supabase
+    .from("wishlists")
+    .update(parsed.data)
+    .eq("group_id", groupId)
+    .eq("user_id", user.id);
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true, message: t.common.saved };
+}
+
+/* ------------------------------------------------------------------ */
+/* Chat                                                                */
+/* ------------------------------------------------------------------ */
+
+export type ChatMessage = { id: string; sender_side: "santa" | "recipient"; body: string; created_at: string };
+
+export async function sendChatMessage(
+  groupId: string,
+  as: "santa" | "recipient",
+  body: string,
+): Promise<{ message?: ChatMessage; error?: string }> {
+  assertUuid(groupId);
+  if (as !== "santa" && as !== "recipient") throw new Error("invalid side");
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.rpc("send_message", {
+    p_group_id: groupId,
+    p_as: as,
+    p_body: String(body).slice(0, 2000),
+  });
+  if (error) return { error: (await fail(error)).error };
+  sendEmailsLater();
+  return {
+    message: { id: data.id, sender_side: data.sender_side, body: data.body, created_at: data.created_at },
+  };
+}
+
+export async function markChatRead(groupId: string, as: "santa" | "recipient") {
+  if (!isUuid(groupId) || (as !== "santa" && as !== "recipient")) return;
+  const { supabase } = await requireUser();
+  await supabase.rpc("mark_thread_read", { p_group_id: groupId, p_as: as });
+}

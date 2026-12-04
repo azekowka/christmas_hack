@@ -1,0 +1,35 @@
+import { timingSafeEqual } from "node:crypto";
+import { NextResponse, type NextRequest } from "next/server";
+import { runDueDraws } from "@/lib/draw/run";
+import { serverEnv } from "@/lib/env";
+import { processEmailQueue } from "@/lib/notifications/email";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function authorized(request: NextRequest) {
+  const secret = serverEnv.cronSecret();
+  if (!secret) return false;
+  const given = Buffer.from(request.headers.get("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/**
+ * Scheduled job (Vercel Cron sends `Authorization: Bearer $CRON_SECRET`):
+ *  - runs draws whose date has passed,
+ *  - queues "exchange is in 3 / 1 / 0 days" reminders (once per day each),
+ *  - sends queued e-mails.
+ * Safe to call as often as you like — every step is idempotent.
+ */
+export async function GET(request: NextRequest) {
+  if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+
+  const draws = await runDueDraws();
+  const { data: reminders, error } = await createAdminClient().rpc("queue_exchange_reminders");
+  if (error) console.error("[cron] reminders failed", error.message);
+  const emails = await processEmailQueue(200);
+
+  return NextResponse.json({ ok: true, draws, reminders: reminders ?? 0, emails });
+}
