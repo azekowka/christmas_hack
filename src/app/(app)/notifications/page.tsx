@@ -52,7 +52,7 @@ export default async function NotificationsPage() {
                 </ActionButton>
               </div>
             ) : null}
-            <ul className="divide-y divide-stone-200">
+            <ul className="divide-y divide-pine-900/8">
               {items.map((n) => {
                 const { text } = describeNotification(t, n);
                 return (
@@ -61,7 +61,7 @@ export default async function NotificationsPage() {
                       href={`/notifications/${n.id}`}
                       prefetch={false}
                       className={
-                        "flex items-start gap-3 rounded-2xl px-3 py-3 transition hover:bg-pine-50 " +
+                        "flex items-start gap-3 rounded-xl px-3 py-3 transition-colors duration-150 hover:bg-pine-50 " +
                         (n.read_at ? "" : "bg-gold-100/40")
                       }
                     >

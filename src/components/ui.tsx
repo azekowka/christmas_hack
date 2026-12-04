@@ -11,16 +11,16 @@ type Size = "sm" | "md" | "lg";
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", extra?: string) {
   return clsx(
-    "inline-flex items-center justify-center gap-2 rounded-full font-bold transition select-none",
-    "disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.98]",
+    "pressable inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap",
+    "disabled:cursor-not-allowed disabled:opacity-55",
     {
-      primary: "bg-berry-500 text-white shadow-md shadow-berry-500/25 hover:bg-berry-600",
-      secondary: "bg-pine-50 text-pine-800 ring-1 ring-pine-600/20 hover:bg-pine-100",
-      ghost: "text-pine-800 hover:bg-pine-50",
-      danger: "bg-white text-berry-600 ring-1 ring-berry-500/40 hover:bg-berry-50",
-      gold: "bg-gold-500 text-ink shadow-md shadow-gold-500/30 hover:bg-gold-400",
+      primary: "bg-berry-500 text-white shadow-[0_6px_16px_-6px_rgb(255_105_96/0.7)] hover:bg-berry-600",
+      secondary: "bg-white text-pine-900 shadow-sm ring-1 ring-pine-900/10 hover:bg-pine-50",
+      ghost: "text-pine-800 hover:bg-pine-900/5",
+      danger: "bg-white text-berry-700 ring-1 ring-berry-500/40 hover:bg-berry-50",
+      gold: "bg-gold-400 text-pine-950 shadow-[0_6px_16px_-6px_rgb(245_184_61/0.8)] hover:bg-gold-500",
     }[variant],
-    { sm: "h-9 px-4 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-13 px-7 text-base" }[size],
+    { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-13 px-7 text-base" }[size],
     extra,
   );
 }
@@ -51,7 +51,7 @@ export function Card({ className, ...props }: ComponentProps<"section">) {
   return (
     <section
       className={clsx(
-        "animate-pop rounded-3xl bg-snow p-5 shadow-xl shadow-black/20 ring-1 ring-black/5 sm:p-6",
+        "snowcap rounded-2xl bg-snow p-5 shadow-(--shadow-card) ring-1 ring-pine-900/5 sm:p-6",
         className,
       )}
       {...props}
@@ -70,7 +70,7 @@ export function CardTitle({
 }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+      <h2 className="flex items-center gap-2 text-lg font-bold text-pine-900">
         {icon ? <span aria-hidden>{icon}</span> : null}
         {children}
       </h2>
@@ -81,9 +81,9 @@ export function CardTitle({
 
 export function PageTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
   return (
-    <div className="mb-5 text-white">
-      <h1 className="font-display text-4xl leading-tight drop-shadow sm:text-5xl">{children}</h1>
-      {subtitle ? <p className="mt-1 text-white/75">{subtitle}</p> : null}
+    <div className="mb-5">
+      <h1 className="text-3xl leading-tight font-extrabold text-pine-900 sm:text-4xl">{children}</h1>
+      {subtitle ? <p className="mt-1 max-w-[65ch] text-muted">{subtitle}</p> : null}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function Badge({
           pine: "bg-pine-100 text-pine-800",
           berry: "bg-berry-100 text-berry-700",
           gold: "bg-gold-100 text-amber-900",
-          gray: "bg-stone-100 text-stone-600",
+          gray: "bg-pine-100 text-muted",
         }[tone],
         className,
       )}
@@ -147,7 +147,7 @@ export function Alert({
 /* Avatar                                                             */
 /* ------------------------------------------------------------------ */
 
-const AVATAR_COLORS = ["#c8102e", "#1f7a4d", "#b7791f", "#2b6cb0", "#805ad5", "#d53f8c", "#0f766e"];
+const AVATAR_COLORS = ["#ff6960", "#3a6db5", "#e09a1a", "#2f9e7a", "#7c5cd6", "#e0558c", "#1f8fb3"];
 
 function hash(s: string) {
   let h = 0;
@@ -206,7 +206,7 @@ export function SantaAvatar({ size = 40 }: { size?: number }) {
     <span
       role="img"
       aria-label="Тайный Санта"
-      className="inline-flex shrink-0 items-center justify-center rounded-full bg-berry-500 ring-2 ring-white"
+      className="inline-flex shrink-0 items-center justify-center rounded-full bg-pine-900 ring-2 ring-white"
       style={{ width: size, height: size, fontSize: size * 0.55 }}
     >
       🎅
@@ -219,8 +219,8 @@ export function SantaAvatar({ size = 40 }: { size?: number }) {
 /* ------------------------------------------------------------------ */
 
 const inputBase =
-  "w-full rounded-2xl border-0 bg-white px-4 py-3 text-[16px] text-ink shadow-sm ring-1 ring-stone-300 " +
-  "placeholder:text-stone-400 focus:ring-2 focus:ring-pine-600 focus:outline-none disabled:bg-stone-100 disabled:text-stone-500";
+  "w-full rounded-xl border-0 bg-white px-4 py-3 text-[16px] text-ink shadow-sm ring-1 ring-pine-900/15 " +
+  "placeholder:text-muted/60 focus:ring-2 focus:ring-pine-600 focus:outline-none disabled:bg-pine-50 disabled:text-muted";
 
 export function Field({
   label,
@@ -239,7 +239,7 @@ export function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="flex items-baseline gap-2 text-sm font-bold text-ink">
+      <label htmlFor={htmlFor} className="flex items-baseline gap-2 text-sm font-semibold text-pine-900">
         {label}
         {optionalLabel ? <span className="text-xs font-normal text-muted">({optionalLabel})</span> : null}
       </label>
@@ -271,7 +271,7 @@ export function EmptyState({ icon, title, text, children }: { icon: string; titl
       <div className="text-5xl" aria-hidden>
         {icon}
       </div>
-      <p className="mt-3 text-lg font-extrabold">{title}</p>
+      <p className="mt-3 text-lg font-bold text-pine-900">{title}</p>
       {text ? <p className="mt-1 text-sm text-muted">{text}</p> : null}
       {children ? <div className="mt-4 flex flex-wrap justify-center gap-2">{children}</div> : null}
     </div>
@@ -289,7 +289,7 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
         </span>
       </div>
       <div
-        className="h-3 overflow-hidden rounded-full bg-stone-200"
+        className="h-2.5 overflow-hidden rounded-full bg-pine-100"
         role="progressbar"
         aria-valuenow={value}
         aria-valuemin={0}
@@ -297,7 +297,7 @@ export function ProgressBar({ value, max, label }: { value: number; max: number;
         aria-label={label}
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-berry-500 to-gold-500 transition-all"
+          className="h-full rounded-full bg-gradient-to-r from-berry-500 to-gold-400 transition-[width] duration-300 ease-(--ease-out)"
           style={{ width: `${pct}%` }}
         />
       </div>

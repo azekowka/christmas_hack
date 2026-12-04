@@ -48,8 +48,8 @@ export default async function GroupsPage() {
           groups.map(({ role, group: g }) => {
             const count = g!.group_members?.[0]?.count ?? 0;
             return (
-              <Link key={g!.id} href={`/groups/${g!.id}`} className="block">
-                <Card className="transition hover:-translate-y-0.5 hover:shadow-2xl">
+              <Link key={g!.id} href={`/groups/${g!.id}`} className="pressable block rounded-2xl">
+                <Card className="transition-shadow duration-150 hover:ring-pine-600/25">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="mb-1 flex flex-wrap gap-1.5">
@@ -60,7 +60,7 @@ export default async function GroupsPage() {
                       </div>
                       <h2 className="truncate text-xl font-extrabold">{g!.name}</h2>
                     </div>
-                    <ChevronRight className="mt-6 size-5 shrink-0 text-stone-400" />
+                    <ChevronRight className="mt-6 size-5 shrink-0 text-pine-600/50" />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                     <span className="inline-flex items-center gap-1">
@@ -87,7 +87,7 @@ export default async function GroupsPage() {
             <Plus className="size-5" />
             {t.groups.create}
           </LinkButton>
-          <div className="h-px bg-stone-200" />
+          <div className="h-px bg-pine-900/10" />
           <JoinByCodeForm />
         </Card>
       </div>

@@ -46,11 +46,11 @@ export function NotificationBell({ userId, initialCount }: { userId: string; ini
     <Link
       href="/notifications"
       aria-label={`${t.nav.notifications}${count ? ` (${count})` : ""}`}
-      className="relative inline-flex size-10 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+      className="pressable relative inline-flex size-10 items-center justify-center rounded-full text-pine-900 hover:bg-white/50"
     >
       <Bell className="size-5" />
       {count > 0 ? (
-        <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-berry-500 px-1 text-[11px] font-extrabold text-white ring-2 ring-pine-900">
+        <span className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-berry-500 px-1 text-[11px] font-extrabold text-white ring-2 ring-sky-top tabular-nums">
           {count > 99 ? "99+" : count}
         </span>
       ) : null}

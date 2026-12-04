@@ -1,85 +1,139 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-lobster), var(--font-nunito), cursive;
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 
-  --color-pine-950: #061410;
-  --color-pine-900: #0b2318;
-  --color-pine-800: #12331f;
-  --color-pine-700: #1a4a2d;
-  --color-pine-600: #1f7a4d;
-  --color-pine-100: #dff2e6;
-  --color-pine-50: #f0f9f3;
+  /* "pine" = the navy ink scale, "berry" = coral actions, "gold" = warm accent */
+  --color-pine-950: #08234a;
+  --color-pine-900: #0e3979;
+  --color-pine-800: #183b70;
+  --color-pine-700: #24508f;
+  --color-pine-600: #3a6db5;
+  --color-pine-100: #dcebff;
+  --color-pine-50: #eef5ff;
 
-  --color-berry-700: #8e0b21;
-  --color-berry-600: #a50d26;
-  --color-berry-500: #c8102e;
-  --color-berry-100: #fde2e6;
-  --color-berry-50: #fff1f3;
+  --color-berry-700: #c9342c;
+  --color-berry-600: #eb4f46;
+  --color-berry-500: #ff6960;
+  --color-berry-100: #ffe1de;
+  --color-berry-50: #fff2f0;
 
-  --color-gold-500: #e8b34b;
-  --color-gold-400: #f2c96b;
-  --color-gold-100: #fbefd2;
+  --color-gold-500: #f5b83d;
+  --color-gold-400: #ffcb5c;
+  --color-gold-100: #fff1cf;
 
+  --color-sky-top: #b9dafe;
+  --color-sky: #a3cefd;
+  --color-frost: #e6f1ff;
   --color-snow: #fffdf8;
-  --color-ink: #1c1917;
-  --color-muted: #6b625b;
+  --color-ink: #183b70;
+  --color-muted: #5a6f91;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 10px 30px -12px rgb(14 57 121 / 0.28),
+    0 2px 6px -2px rgb(14 57 121 / 0.12);
 
   --animate-fall: fall linear infinite;
   --animate-sway: sway ease-in-out infinite alternate;
-  --animate-pop: pop 0.35s ease-out both;
 
   @keyframes fall {
     from { transform: translateY(-10vh); }
     to { transform: translateY(110vh); }
   }
   @keyframes sway {
-    from { margin-left: -12px; }
-    to { margin-left: 12px; }
-  }
-  @keyframes pop {
-    from { opacity: 0; transform: translateY(6px) scale(0.98); }
-    to { opacity: 1; transform: none; }
+    from { translate: -12px 0; }
+    to { translate: 12px 0; }
   }
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
     color-scheme: light;
   }
   body {
     min-height: 100dvh;
     color: var(--color-ink);
-    background:
-      radial-gradient(1200px 600px at 10% -10%, rgb(200 16 46 / 0.25), transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, rgb(232 179 75 / 0.18), transparent 60%),
-      linear-gradient(180deg, var(--color-pine-900) 0%, var(--color-pine-950) 100%);
+    background: linear-gradient(180deg, var(--color-sky-top) 0%, var(--color-sky) 38%, var(--color-frost) 100%);
     background-attachment: fixed;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button, a, label, summary {
+    touch-action: manipulation;
+  }
+  button {
+    user-select: none;
   }
   ::selection {
     background: var(--color-gold-400);
     color: var(--color-ink);
   }
   :focus-visible {
-    outline: 3px solid var(--color-gold-400);
+    outline: 3px solid var(--color-pine-600);
     outline-offset: 2px;
   }
 }
 
-/* a thin festive garland under the header */
-.garland {
-  height: 6px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--color-berry-500) 0 18px,
-    var(--color-gold-500) 18px 36px,
-    var(--color-pine-600) 36px 54px
-  );
+/* soft snowdrift resting on the top edge of a card */
+.snowcap {
+  position: relative;
+}
+.snowcap::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: 14px;
+  width: 96px;
+  height: 18px;
+  background:
+    radial-gradient(14px 10px at 18px 11px, #fff 98%, transparent),
+    radial-gradient(22px 12px at 46px 9px, #fff 98%, transparent),
+    radial-gradient(16px 9px at 76px 11px, #fff 98%, transparent);
+  filter: drop-shadow(0 2px 1px rgb(14 57 121 / 0.12));
+  pointer-events: none;
+}
+.snowcap:nth-of-type(even)::before {
+  left: auto;
+  right: 18px;
+}
+
+/* press feedback for anything tappable */
+.pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease;
+}
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* FAQ disclosure */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+.faq-icon {
+  transition: transform 200ms var(--ease-out);
+}
+details[open] .faq-icon {
+  transform: rotate(45deg);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .snowflake { display: none; }
-  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  .pressable:active:not(:disabled) { transform: none; }
 }
