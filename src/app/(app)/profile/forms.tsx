@@ -9,7 +9,16 @@ import { toWebp } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAccount, removeAvatar, setAvatar, updateProfile } from "./actions";
 
-export function ProfileForm({ name, emailNotifications }: { name: string; emailNotifications: boolean }) {
+export function ProfileForm({
+  name,
+  emailNotifications,
+  showEmailNotifications = true,
+}: {
+  name: string;
+  emailNotifications: boolean;
+  /** false for Telegram-only accounts: they have no mailbox */
+  showEmailNotifications?: boolean;
+}) {
   const { t } = useT();
   return (
     <ActionForm action={updateProfile} className="space-y-4">
@@ -18,18 +27,20 @@ export function ProfileForm({ name, emailNotifications }: { name: string; emailN
           <Field label={t.profile.name} htmlFor="display_name" hint={t.auth.nameHint} error={state.fieldErrors?.display_name}>
             <Input id="display_name" name="display_name" defaultValue={name} maxLength={60} required autoComplete="name" />
           </Field>
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
-            <input
-              type="checkbox"
-              name="email_notifications"
-              defaultChecked={emailNotifications}
-              className="mt-0.5 size-5 shrink-0 accent-pine-600"
-            />
-            <span>
-              <span className="block font-bold">{t.profile.emailNotifications}</span>
-              <span className="text-sm text-muted">{t.profile.emailNotificationsHint}</span>
-            </span>
-          </label>
+          {showEmailNotifications ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
+              <input
+                type="checkbox"
+                name="email_notifications"
+                defaultChecked={emailNotifications}
+                className="mt-0.5 size-5 shrink-0 accent-pine-600"
+              />
+              <span>
+                <span className="block font-bold">{t.profile.emailNotifications}</span>
+                <span className="text-sm text-muted">{t.profile.emailNotificationsHint}</span>
+              </span>
+            </label>
+          ) : null}
           <PendingSubmit className="w-full">{t.common.save}</PendingSubmit>
         </>
       )}

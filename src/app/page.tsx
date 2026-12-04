@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Send } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, Card, LinkButton } from "@/components/ui";
@@ -6,11 +6,14 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { WinterScene } from "@/components/winter-scene";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
+import { serverEnv } from "@/lib/env";
+import { botLink } from "@/lib/telegram/links";
 
 export default async function LandingPage({ searchParams }: PageProps<"/">) {
   const { deleted } = await searchParams;
   if (await getCurrentUser()) redirect("/groups");
   const t = await getT();
+  const telegram = serverEnv.telegram();
 
   return (
     <main className="flex flex-1 flex-col">
@@ -47,6 +50,15 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
             <Link href="/login" className="text-sm font-semibold text-pine-800 underline underline-offset-4">
               {t.landing.login}
             </Link>
+            {telegram ? (
+              <a
+                href={botLink(telegram.username)}
+                className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-pine-700 hover:underline"
+              >
+                <Send className="size-4" />
+                {t.telegram.openInTelegram}
+              </a>
+            ) : null}
           </div>
         </div>
         <WinterScene className="-mt-2 h-auto w-full sm:-mt-20" />

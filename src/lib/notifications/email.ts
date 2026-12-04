@@ -3,6 +3,8 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { getDictionary, type Locale } from "@/i18n";
 import { serverEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isTelegramPlaceholderEmail } from "@/lib/telegram/accounts";
+import { sendTelegramNotification } from "@/lib/telegram/bot";
 import { describeNotification } from "./content";
 
 const escapeHtml = (s: string) =>
@@ -66,29 +68,38 @@ function getTransporter() {
 }
 
 /**
- * Sends pending notification e-mails. Notifications are queued by database
- * functions (email_pending = true); this claims a batch atomically, so
- * concurrent runs never send the same e-mail twice.
+ * Delivers pending notifications outside the app: by e-mail and, for users
+ * who connected the bot, as a Telegram message with a button that opens the
+ * Mini App. Notifications are queued by database functions
+ * (email_pending = true); this claims a batch atomically, so concurrent runs
+ * never deliver the same notification twice.
  *
- * Without SMTP configured, the queue is drained without sending — in-app
- * notifications still work.
+ * Channels without configuration (no SMTP, no bot token) are skipped —
+ * in-app notifications always work.
  */
-export async function processEmailQueue(limit = 50): Promise<{ sent: number; skipped: number }> {
+export async function processEmailQueue(
+  limit = 50,
+): Promise<{ sent: number; skipped: number; telegram: number }> {
   const admin = createAdminClient();
   const { data: batch, error } = await admin.rpc("claim_email_batch", { p_limit: limit });
   if (error) {
     console.error("[email] claim failed", error.message);
-    return { sent: 0, skipped: 0 };
+    return { sent: 0, skipped: 0, telegram: 0 };
   }
 
   const mailer = getTransporter();
   const smtp = serverEnv.smtp();
+  const telegramEnabled = serverEnv.telegram() !== null;
   const siteUrl = serverEnv.siteUrl();
   let sent = 0;
   let skipped = 0;
+  let telegram = 0;
 
   for (const row of batch ?? []) {
-    if (!mailer || !smtp || !row.email || !row.email_notifications) {
+    const byEmail =
+      !!mailer && !!smtp && !!row.email && row.email_notifications && !isTelegramPlaceholderEmail(row.email);
+    const chatId = telegramEnabled ? (row.telegram_chat_id as number | null) : null;
+    if (!byEmail && !chatId) {
       skipped++;
       continue;
     }
@@ -98,23 +109,44 @@ export async function processEmailQueue(limit = 50): Promise<{ sent: number; ski
       group_id: row.group_id,
       data: row.data,
     });
-    const url = `${siteUrl}${href}`;
-    try {
-      await mailer.sendMail({
-        from: smtp.from,
-        to: row.email,
-        subject: `🎅 ${text}`,
-        text: `${text}\n\n${t.notifications.emailOpen}: ${url}\n\n—\n${t.notifications.emailFooter}`,
-        html: emailHtml({ text, cta: t.notifications.emailOpen, url, footer: t.notifications.emailFooter }),
-      });
-      await admin
-        .from("notifications")
-        .update({ emailed_at: new Date().toISOString() })
-        .eq("id", row.notification_id);
-      sent++;
-    } catch (e) {
-      console.error("[email] send failed", (e as Error).message);
+
+    if (byEmail) {
+      const url = `${siteUrl}${href}`;
+      try {
+        await mailer.sendMail({
+          from: smtp.from,
+          to: row.email,
+          subject: `🎅 ${text}`,
+          text: `${text}\n\n${t.notifications.emailOpen}: ${url}\n\n—\n${t.notifications.emailFooter}`,
+          html: emailHtml({ text, cta: t.notifications.emailOpen, url, footer: t.notifications.emailFooter }),
+        });
+        await admin
+          .from("notifications")
+          .update({ emailed_at: new Date().toISOString() })
+          .eq("id", row.notification_id);
+        sent++;
+      } catch (e) {
+        console.error("[email] send failed", (e as Error).message);
+      }
+    }
+
+    if (chatId) {
+      const result = await sendTelegramNotification(chatId, { text, cta: t.telegram.open, path: href });
+      if (result === "sent") {
+        await admin
+          .from("notifications")
+          .update({ telegram_sent_at: new Date().toISOString() })
+          .eq("id", row.notification_id);
+        telegram++;
+      } else if (result === "unreachable") {
+        // blocked or never started: stop trying until the user writes to the bot again
+        await admin
+          .from("telegram_accounts")
+          .update({ telegram_chat_id: null })
+          .eq("user_id", row.user_id)
+          .eq("telegram_chat_id", chatId);
+      }
     }
   }
-  return { sent, skipped };
+  return { sent, skipped, telegram };
 }
