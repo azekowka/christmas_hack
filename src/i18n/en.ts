@@ -156,8 +156,6 @@ const en: Dictionary = {
     telegramMethod: "Telegram",
     phoneMethod: "Phone",
     emailChangeHint: "Add an e-mail to get notifications and sign in with a password",
-    verifyEmailTitle: "E-mail confirmed",
-    verifyEmailText: "You can sign in now.",
   },
   authEmail: {
     verifySubject: "Confirm your e-mail — Secret Santa",

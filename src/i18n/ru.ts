@@ -159,8 +159,6 @@ const ru = {
     telegramMethod: "Telegram",
     phoneMethod: "Телефон",
     emailChangeHint: "Добавьте почту, чтобы получать уведомления и входить по паролю",
-    verifyEmailTitle: "Почта подтверждена",
-    verifyEmailText: "Теперь можно войти в аккаунт.",
   },
   authEmail: {
     verifySubject: "Подтвердите почту — Тайный Санта",
