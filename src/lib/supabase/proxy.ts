@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authCookieOptions, TELEGRAM_COOKIE } from "@/lib/cookie-options";
 import type { Database } from "@/lib/database.types";
 
 /** Routes reachable without an account. Everything else requires login. */
@@ -10,7 +11,9 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/auth",
   "/privacy",
+  "/tg",
   "/api/cron",
+  "/api/telegram",
 ];
 
 function isPublic(pathname: string) {
@@ -21,8 +24,9 @@ function isPublic(pathname: string) {
 
 /**
  * Refreshes the Supabase session cookie on every request and redirects
- * anonymous visitors of private pages to /login. This is only an optimistic
- * check for UX — real authorization happens in Postgres (RLS + checked RPCs).
+ * anonymous visitors of private pages to /login (to /tg inside Telegram).
+ * This is only an optimistic check for UX — real authorization happens in
+ * Postgres (RLS + checked RPCs).
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -32,6 +36,7 @@ export async function updateSession(request: NextRequest) {
     (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
     {
+      cookieOptions: authCookieOptions(request.cookies.has(TELEGRAM_COOKIE)),
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -59,7 +64,8 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isPublic(pathname)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    // inside Telegram the signed launch data signs the user in again, no password needed
+    url.pathname = request.cookies.has(TELEGRAM_COOKIE) ? "/tg" : "/login";
     url.search = "";
     url.searchParams.set("next", `${pathname}${search}`);
     const redirect = NextResponse.redirect(url);

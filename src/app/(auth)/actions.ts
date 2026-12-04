@@ -6,6 +6,7 @@ import { z } from "zod";
 import { LOCALES, type Locale } from "@/i18n";
 import { getLocale, getT } from "@/i18n/server";
 import { safeNext } from "@/lib/auth";
+import { localeCookieOptions, TELEGRAM_COOKIE } from "@/lib/cookie-options";
 import { serverEnv } from "@/lib/env";
 import type { ActionState } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
@@ -48,7 +49,8 @@ export async function login(_: ActionState, formData: FormData): Promise<ActionS
   const { data: profile } = await supabase.from("profiles").select("locale").eq("id", data.user.id).single();
   const locale = profile?.locale as Locale | undefined;
   if (locale && LOCALES.includes(locale)) {
-    (await cookies()).set("locale", locale, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+    const cookieStore = await cookies();
+    cookieStore.set("locale", locale, localeCookieOptions(cookieStore.has(TELEGRAM_COOKIE)));
   }
 
   redirect(safeNext(formData.get("next")));

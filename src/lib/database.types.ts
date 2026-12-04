@@ -259,14 +259,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"data": NonNullable<Json>,"email_pending": boolean,"emailed_at": string | null,"group_id": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
+                    "created_at": string,"data": NonNullable<Json>,"email_pending": boolean,"emailed_at": string | null,"group_id": string | null,"id": string,"read_at": string | null,"telegram_sent_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -296,6 +296,46 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"telegram_accounts": {
+                  Row: {
+                    "linked_at": string,"notifications": boolean,"telegram_chat_id": number | null,"telegram_user_id": number,"user_id": string,"username": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "linked_at"?: string,"notifications"?: boolean,"telegram_chat_id"?: number | null,"telegram_user_id": number,"user_id": string,"username"?: string | null
+                  }
+                  Update: {
+                    "linked_at"?: string,"notifications"?: boolean,"telegram_chat_id"?: number | null,"telegram_user_id"?: number,"user_id"?: string,"username"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_accounts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"telegram_link_tokens": {
+                  Row: {
+                    "expires_at": string,"token_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at"?: string,"token_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "expires_at"?: string,"token_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "telegram_link_tokens_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"wishlist_items": {
                   Row: {
@@ -345,7 +385,7 @@ isOneToOne: true
           Functions: {
             "claim_email_batch":
 { Args: { "p_limit"?: number }; Returns: {
-              "data": Json,"display_name": string,"email": string,"email_notifications": boolean,"group_id": string,"locale": string,"notification_id": string,"type": string,"user_id": string
+              "data": Json,"display_name": string,"email": string,"email_notifications": boolean,"group_id": string,"locale": string,"notification_id": string,"telegram_chat_id": number,"type": string,"user_id": string
             }[]
                            },
 "claim_invites_to_send":
