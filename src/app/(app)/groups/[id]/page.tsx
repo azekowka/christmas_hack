@@ -253,6 +253,14 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
           ) : null}
 
           <Card>
+            <CardTitle icon="🔐">{t.proof.title}</CardTitle>
+            <p className="mb-3 text-sm text-muted">{t.proof.cardText}</p>
+            <LinkButton href={`/groups/${id}/proof`} variant="secondary" className="w-full">
+              {t.proof.open}
+            </LinkButton>
+          </Card>
+
+          <Card>
             <CardTitle icon="😈">{t.grinch.title}</CardTitle>
             <p className="mb-3 text-sm text-muted">{t.grinch.cardText}</p>
             <LinkButton href={`/groups/${id}/grinch`} variant="secondary" className="w-full">

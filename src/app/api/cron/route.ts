@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDueDraws } from "@/lib/draw/run";
 import { serverEnv } from "@/lib/env";
 import { processEmailQueue } from "@/lib/notifications/email";
@@ -20,7 +21,8 @@ function authorized(request: NextRequest) {
  * Scheduled job (Vercel Cron sends `Authorization: Bearer $CRON_SECRET`):
  *  - runs draws whose date has passed,
  *  - queues "exchange is in 3 / 1 / 0 days" reminders (once per day each),
- *  - sends queued e-mails.
+ *  - sends queued e-mails,
+ *  - timestamps new draw proofs in Bitcoin (OpenTimestamps).
  * Safe to call as often as you like — every step is idempotent.
  */
 export async function GET(request: NextRequest) {
@@ -30,6 +32,7 @@ export async function GET(request: NextRequest) {
   const { data: reminders, error } = await createAdminClient().rpc("queue_exchange_reminders");
   if (error) console.error("[cron] reminders failed", error.message);
   const emails = await processEmailQueue(200);
+  await stampPendingProofs();
 
   return NextResponse.json({ ok: true, draws, reminders: reminders ?? 0, emails });
 }
