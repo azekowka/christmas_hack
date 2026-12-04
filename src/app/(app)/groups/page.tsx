@@ -3,16 +3,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, EmptyState, LinkButton, PageTitle } from "@/components/ui";
 import { fmt, plural } from "@/i18n";
-import { getT } from "@/i18n/server";
+import { getI18n, getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { runDueDraws } from "@/lib/draw/run";
 import { formatDate, formatMoney } from "@/lib/format";
 import { JoinByCodeForm } from "./join-form";
 
-export const metadata: Metadata = { title: "Мои группы" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).groups.title };
+}
 
 export default async function GroupsPage() {
-  const t = await getT();
+  const { t, locale } = await getI18n();
   const { user, supabase } = await requireUser();
 
   const load = () =>
@@ -65,15 +67,15 @@ export default async function GroupsPage() {
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
                     <span className="inline-flex items-center gap-1">
                       <Users className="size-4" />
-                      {fmt(t.groups.membersCount, { count, members: plural(count, t.common.members) })}
+                      {fmt(t.groups.membersCount, { count, members: plural(count, t.common.members, locale) })}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Wallet className="size-4" />
-                      {formatMoney(g!.budget, g!.currency)}
+                      {formatMoney(g!.budget, g!.currency, locale)}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <CalendarDays className="size-4" />
-                      {t.groups.exchangeDate}: {formatDate(g!.exchange_date)}
+                      {t.groups.exchangeDate}: {formatDate(g!.exchange_date, locale)}
                     </span>
                   </div>
                 </Card>

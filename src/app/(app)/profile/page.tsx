@@ -2,12 +2,15 @@ import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/(auth)/actions";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card, CardTitle, Field, Input, PageTitle, buttonClass } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
 import { AvatarUploader, DeleteAccountForm, ProfileForm } from "./forms";
 
-export const metadata: Metadata = { title: "Профиль" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).profile.title };
+}
 
 export default async function ProfilePage() {
   const t = await getT();
@@ -25,6 +28,13 @@ export default async function ProfilePage() {
           </Field>
           <ProfileForm name={profile.display_name} emailNotifications={profile.email_notifications} />
         </div>
+      </Card>
+
+      <Card>
+        <CardTitle icon="🌐" action={<LanguageSwitcher />}>
+          {t.profile.languageTitle}
+        </CardTitle>
+        <p className="text-sm text-muted">{t.profile.languageText}</p>
       </Card>
 
       <Card>

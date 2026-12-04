@@ -21,6 +21,8 @@ const KNOWN_CODES = new Set([
   "invalid_message",
   "too_early_to_reveal",
   "rate_limited",
+  "invalid_thanks",
+  "validation",
 ]);
 
 /**
