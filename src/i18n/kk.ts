@@ -159,8 +159,6 @@ const kk: Dictionary = {
     telegramMethod: "Telegram",
     phoneMethod: "Телефон",
     emailChangeHint: "Хабарламалар алу және құпиясөзбен кіру үшін поштаңызды қосыңыз",
-    verifyEmailTitle: "Пошта расталды",
-    verifyEmailText: "Енді аккаунтқа кіре аласыз.",
   },
   authEmail: {
     verifySubject: "Поштаны растаңыз — Құпия Санта",
