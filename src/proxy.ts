@@ -10,6 +10,7 @@ const PUBLIC_PATHS = [
   "/reset-password",
   "/auth",
   "/api/auth",
+  "/api/supabase-token", // answers 401 itself; a redirect would hand the browser HTML
   "/privacy",
   "/api/cron",
 ];

@@ -30,7 +30,8 @@ export async function sendTelegramCode(phone: string, code: string): Promise<voi
   }
   if (!token) throw new APIError("INTERNAL_SERVER_ERROR", { message: "TELEGRAM_GATEWAY_TOKEN is not set" });
 
-  // free pre-check: does this number have Telegram at all?
+  // Does the number have Telegram? The fee is charged here; the send that follows with
+  // this request_id is then free, so the check costs nothing extra.
   const ability = await call("checkSendAbility", token, { phone_number: phone });
   if (!ability.ok || !ability.result?.request_id) {
     throw new APIError("BAD_REQUEST", { code: "PHONE_NOT_ON_TELEGRAM", message: "PHONE_NOT_ON_TELEGRAM" });

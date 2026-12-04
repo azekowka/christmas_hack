@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authErrorKey } from "./errors";
+import { authErrorKey, isStrongPassword } from "./errors";
 
 const api = (code: string, status = 400) => ({ status: "BAD_REQUEST", statusCode: status, body: { code, message: code } });
 
@@ -18,5 +18,19 @@ describe("authErrorKey", () => {
     [{ statusCode: 429, body: {} }, "rate_limited"],
     [new Error("boom"), "unknown"],
     [null, "unknown"],
+    [{ status: 400, code: "INVALID_OTP" }, "invalid_otp"],
+    [{ status: 429, code: "" }, "rate_limited"],
+    [api("PASSWORD_TOO_WEAK"), "weak_password"],
   ])("%j → %s", (error, key) => expect(authErrorKey(error)).toBe(key));
+});
+
+describe("isStrongPassword", () => {
+  it.each([
+    ["Secret123", true],
+    ["пароль2026", true],
+    ["onlyletters", false],
+    ["12345678", false],
+    ["a1", false],
+    [`a1${"x".repeat(71)}`, false],
+  ])("%s → %s", (p, ok) => expect(isStrongPassword(p)).toBe(ok));
 });
