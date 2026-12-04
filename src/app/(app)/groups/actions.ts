@@ -13,9 +13,7 @@ import { zonedLocalToUtcIso } from "@/lib/format";
 import { isUuid } from "@/lib/groups";
 import { processEmailQueue } from "@/lib/notifications/email";
 
-/* Every action re-authenticates and relies on RLS / checked database
- * functions for authorization: bound arguments (group ids etc.) come from
- * the browser and are never trusted on their own. */
+// Bound ids come from the browser: every action re-authenticates and leaves authorization to RLS / the RPCs.
 
 const sendEmailsLater = () =>
   after(async () => {

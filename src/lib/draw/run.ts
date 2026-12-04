@@ -13,14 +13,7 @@ export type RunDrawResult =
   | { ok: true }
   | { ok: false; error: DrawErrorCode; blocked?: string[] };
 
-/**
- * Runs the draw for a group on the server.
- *
- * Callers must have already authorized the request (organizer pressed the
- * button, or the draw date has passed). The service-role client is used only
- * to read members/exclusions and to call public.commit_draw, which locks the
- * group, re-validates every rule and stores the pairs atomically.
- */
+// Callers authorize first; commit_draw locks the group, re-validates and stores the pairs atomically.
 export async function runDraw(
   groupId: string,
   { automatic }: { automatic: boolean },
@@ -50,7 +43,7 @@ export async function runDraw(
       return { ok: false, error, blocked: result.reason === "impossible" ? result.blocked : [] };
     }
 
-    // defence in depth: never store a draw that breaks the rules
+    // never store a draw that breaks the rules
     const problems = validateAssignment(participants, excl, result.pairs);
     if (problems.length > 0) {
       console.error("[draw] algorithm produced an invalid draw", { groupId, problems });
@@ -77,11 +70,7 @@ export async function runDraw(
   return { ok: false, error: "draw_failed" };
 }
 
-/**
- * Automatic draws: groups whose draw date has passed. Called by the cron
- * route and lazily when members open the app, so draws happen on time even
- * on hosting plans with infrequent cron.
- */
+// Draws due groups; also called lazily from group pages so it works with daily cron.
 export async function runDueDraws(groupIds?: string[]): Promise<number> {
   const admin = createAdminClient();
   let query = admin

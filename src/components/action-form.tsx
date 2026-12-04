@@ -1,19 +1,11 @@
 "use client";
 
 import { createContext, useActionState, useContext, useRef, useTransition, type ReactNode } from "react";
-import { useFormStatus } from "react-dom";
 import type { ActionState } from "@/lib/errors";
 import { SubmitButton } from "./client-ui";
 import { Alert } from "./ui";
 
 const PendingContext = createContext(false);
-
-/** true while the surrounding ActionForm (or native form action) is running */
-export function useFormPending() {
-  const ctx = useContext(PendingContext);
-  const { pending } = useFormStatus();
-  return ctx || pending;
-}
 
 /**
  * Form bound to a server action returning ActionState. Unlike a plain
