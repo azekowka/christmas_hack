@@ -1,15 +1,17 @@
 "use client";
 
 import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Bow } from "@/components/ui";
 import { useT } from "@/i18n/client";
+import "./reveal-gift.css";
 
 const CONFETTI = [
   { dx: "-90px", dy: "-70px", r: "-200deg", c: "#ff6960" },
   { dx: "-60px", dy: "-110px", r: "160deg", c: "#ffcb5c" },
-  { dx: "-15px", dy: "-125px", r: "-120deg", c: "#3a6db5" },
+  { dx: "-15px", dy: "-125px", r: "-120deg", c: "#fffdf8" },
   { dx: "30px", dy: "-115px", r: "220deg", c: "#ff6960" },
   { dx: "70px", dy: "-90px", r: "-160deg", c: "#ffcb5c" },
-  { dx: "95px", dy: "-40px", r: "140deg", c: "#3a6db5" },
+  { dx: "95px", dy: "-40px", r: "140deg", c: "#fffdf8" },
   { dx: "-100px", dy: "-25px", r: "180deg", c: "#2f9e7a" },
   { dx: "55px", dy: "-130px", r: "-240deg", c: "#2f9e7a" },
 ];
@@ -36,26 +38,20 @@ export function RevealGift({ revealId, children }: { revealId: string; children:
   const state = seen === null ? "pending" : seen ? "open" : opening ? "opening" : "closed";
 
   return (
-    <div className="reveal relative py-2" data-state={state}>
+    <div className="reveal relative" data-state={state}>
       <button
         type="button"
-        className="reveal-gift pressable flex flex-col items-center gap-3 rounded-2xl p-2"
+        className="reveal-gift gp-wrap"
         aria-label={t.group.unwrapLabel}
         disabled={state !== "closed"}
         onClick={() => setOpening(true)}
       >
-        <span className="flex flex-col items-center" aria-hidden>
-          <svg className="reveal-lid" width="104" height="34" viewBox="0 0 104 34">
-            <path d="M52 14 C 36 -6 18 6 44 14 M52 14 C 68 -6 86 6 60 14" stroke="#ffcb5c" strokeWidth="6" fill="none" strokeLinecap="round" />
-            <rect x="0" y="12" width="104" height="22" rx="7" fill="#eb4f46" />
-            <rect x="46" y="12" width="12" height="22" fill="#ffcb5c" />
-          </svg>
-          <svg className="reveal-box -mt-px" width="92" height="66" viewBox="0 0 92 66">
-            <rect x="0" y="0" width="92" height="66" rx="8" fill="#ff6960" />
-            <rect x="40" y="0" width="12" height="66" fill="#ffcb5c" />
-          </svg>
+        <span aria-hidden>
+          <span className="gp-tear gp-tear-t zigb" />
+          <span className="gp-tear gp-tear-b zigt" />
+          <Bow className="gp-wrap-bow" />
         </span>
-        <span className="reveal-hint text-sm font-bold text-pine-800">{t.group.unwrapHint}</span>
+        <span className="reveal-hint gp-wrap-seal">{t.group.unwrapHint}</span>
       </button>
 
       <div

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ArrowLeft, Building2, Check, FileText, Mail, Puzzle, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { getGroupContext } from "@/lib/groups";
 import { emailConfigured } from "@/lib/notifications/email";
 import { removeInvite } from "../../corporate-actions";
+import "../../groups.css";
 import { ExcludeTeamsButton, ImportForm, SendInvitesButton, TeamInput } from "./forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,23 +34,29 @@ export default async function InvitesPage({ params }: PageProps<"/groups/[id]/in
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {group.name}
+      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-pine-800 hover:text-pine-950">
+        <ArrowLeft className="size-4" />
+        {group.name}
       </Link>
-      <PageTitle subtitle={t.corporate.subtitle}>🏢 {t.corporate.title}</PageTitle>
+      <PageTitle subtitle={t.corporate.subtitle}>
+        <span className="inline-flex items-center gap-2">
+          <Building2 className="size-7 shrink-0 text-berry-500" aria-hidden />
+          {t.corporate.title}
+        </span>
+      </PageTitle>
 
       {!open ? <Alert tone="warning">{t.corporate.locked}</Alert> : null}
 
       {open ? (
         <Card>
-          <CardTitle icon="📄">{t.corporate.importTitle}</CardTitle>
+          <CardTitle icon={<FileText />}>{t.corporate.importTitle}</CardTitle>
           <p className="mb-3 text-sm text-muted">{t.corporate.importText}</p>
           <ImportForm groupId={id} />
         </Card>
       ) : null}
 
       <Card>
-        <CardTitle icon="✉️" action={<Badge tone="gray">{invites?.length ?? 0}</Badge>}>
+        <CardTitle icon={<Mail />} action={<Badge tone="gray">{invites?.length ?? 0}</Badge>}>
           {t.corporate.invitesTitle}
         </CardTitle>
         {(invites ?? []).length === 0 ? (
@@ -65,9 +72,9 @@ export default async function InvitesPage({ params }: PageProps<"/groups/[id]/in
                 )}
               </div>
             ) : null}
-            <ul className="max-h-[28rem] divide-y divide-pine-900/8 overflow-y-auto overscroll-contain">
+            <ul className="gp-rows max-h-[28rem] overflow-y-auto overscroll-contain">
               {(invites ?? []).map((i) => (
-                <li key={i.id} className="flex items-center gap-3 py-2.5">
+                <li key={i.id}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{i.name ?? i.email}</span>
                     <span className="block truncate text-xs text-muted">
@@ -76,7 +83,10 @@ export default async function InvitesPage({ params }: PageProps<"/groups/[id]/in
                     </span>
                   </span>
                   {i.accepted_at ? (
-                    <Badge>✓ {t.corporate.statusJoined}</Badge>
+                    <Badge>
+                      <Check className="size-3" />
+                      {t.corporate.statusJoined}
+                    </Badge>
                   ) : i.sent_at ? (
                     <Badge tone="gold">{t.corporate.statusSent}</Badge>
                   ) : (
@@ -100,13 +110,13 @@ export default async function InvitesPage({ params }: PageProps<"/groups/[id]/in
 
       {open ? (
         <Card>
-          <CardTitle icon="🧩" action={teams.size > 0 ? <Badge tone="gray">{teams.size}</Badge> : null}>
+          <CardTitle icon={<Puzzle />} action={teams.size > 0 ? <Badge tone="gray">{teams.size}</Badge> : null}>
             {t.corporate.teamsTitle}
           </CardTitle>
           <p className="mb-3 text-sm text-muted">{t.corporate.teamsText}</p>
-          <ul className="mb-4 max-h-[28rem] divide-y divide-pine-900/8 overflow-y-auto overscroll-contain">
+          <ul className="gp-rows mb-4 max-h-[28rem] overflow-y-auto overscroll-contain">
             {members.map((m) => (
-              <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-2">
+              <li key={m.user_id} className="!flex-wrap">
                 <Avatar name={m.display_name} url={m.avatar_url} size={32} />
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                   {m.display_name}

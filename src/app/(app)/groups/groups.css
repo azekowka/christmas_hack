@@ -1,0 +1,527 @@
+/* Materials for the group screens (prefix gp-). */
+
+/* ---------- parcel with a shipping label ---------- */
+.gp-parcel {
+  position: relative;
+  transform: rotate(var(--gp-r, -0.6deg));
+}
+.gp-label {
+  position: relative;
+  background: var(--color-card);
+  border-radius: 6px;
+  padding: 12px 16px 16px;
+  box-shadow: var(--shadow-card);
+}
+.gp-hd {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid var(--color-ink);
+  padding-bottom: 6px;
+  font: 700 10px / 1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.gp-title {
+  margin-top: 2px;
+  font-size: clamp(1.9rem, 8.5vw, 2.7rem);
+  line-height: 1;
+  font-weight: 1000;
+  overflow-wrap: anywhere;
+  padding-right: 52px;
+}
+.gp-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 12px;
+  border-top: 1.5px dashed rgb(35 23 14 / 0.35);
+}
+.gp-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 0 3px;
+}
+.gp-fact > i {
+  flex: 1;
+  min-width: 12px;
+  border-bottom: 2px dotted rgb(35 23 14 / 0.35);
+  transform: translateY(-3px);
+}
+.gp-val {
+  font: 700 14px / 1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gp-days {
+  position: absolute;
+  right: -8px;
+  top: 72px;
+  z-index: 3;
+  width: 58px;
+  height: 58px;
+}
+.gp-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  height: 26px;
+  margin-top: 12px;
+}
+.gp-bar > i {
+  flex: 0 0 52%;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--color-ink) 0 2px, transparent 2px 5px, var(--color-ink) 5px 6px, transparent 6px 8px, var(--color-ink) 8px 11px, transparent 11px 13px, var(--color-ink) 13px 14px, transparent 14px 18px);
+}
+.gp-bar > span {
+  font: 700 10px / 1 var(--font-mono);
+  letter-spacing: 0.12em;
+}
+@media (min-width: 600px) {
+  .gp-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 18px;
+  }
+  .gp-fact {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .gp-fact > i {
+    display: none;
+  }
+  .gp-val {
+    text-align: left;
+  }
+}
+
+/* ---------- groups list: a parcel in wrapping paper ---------- */
+.gp-pk {
+  display: block;
+  position: relative;
+  transform: rotate(var(--gp-r, 0deg));
+  transition: transform 260ms var(--ease-spring);
+}
+.gp-pk:hover {
+  transform: rotate(0) translateY(-3px);
+}
+.gp-pk-band {
+  position: relative;
+  height: 26px;
+  border-radius: 6px 6px 0 0;
+  background-color: var(--gp-c, var(--color-berry-500));
+  background-image: var(--gp-wrap, none);
+  background-size: 64px;
+  box-shadow: inset 0 -6px 0 rgb(0 0 0 / 0.12);
+}
+.gp-pk-band::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 15px);
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  background: var(--gp-ribbon, var(--satin));
+}
+.gp-pk-body {
+  background: var(--color-card);
+  border-radius: 0 0 6px 6px;
+  padding: 12px 16px 14px;
+  box-shadow: var(--shadow-card);
+}
+.gp-minis {
+  display: flex;
+  align-items: flex-end;
+  padding-left: 4px;
+}
+.gp-minis > * + * {
+  margin-left: -6px;
+}
+.gp-more {
+  margin-left: 6px !important;
+  font: 700 11px / 1 var(--font-mono);
+  color: var(--color-muted);
+}
+
+/* ---------- sheets ---------- */
+.gp-sheet {
+  position: relative;
+  background: var(--color-card);
+  border-radius: 6px;
+  padding: 20px 18px;
+  box-shadow: var(--shadow-card);
+}
+.gp-fold {
+  border: 0;
+  border-top: 2px dashed rgb(35 23 14 / 0.3);
+  margin: 16px 0;
+}
+.gp-wrapband {
+  position: relative;
+  height: 54px;
+  background-color: var(--gp-c, var(--color-berry-500));
+  background-image: var(--gp-wrap, var(--w-snow));
+  background-size: 64px;
+  box-shadow: inset 0 -8px 0 rgb(0 0 0 / 0.12);
+}
+.gp-wrapband::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 16px);
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background: var(--satin);
+}
+.gp-wrapband > svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78px;
+  height: 78px;
+  margin: -44px 0 0 -39px;
+  color: #fffdf8;
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.35));
+}
+
+/* ---------- tear-off coupon (invite code) ---------- */
+.gp-coupon {
+  filter: drop-shadow(0 3px 3px rgb(60 35 10 / 0.3));
+}
+.gp-coupon-top {
+  background: var(--color-paper);
+  border-top: 6px solid var(--color-tang);
+  border-radius: 10px 10px 0 0;
+  padding: 14px 16px 16px;
+  text-align: center;
+  border-bottom: 2px dashed rgb(35 23 14 / 0.35);
+  -webkit-mask: radial-gradient(circle 10px at 0 100%, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle 10px at 0 100%, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 10px at 100% 100%, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.gp-coupon-bot {
+  background: var(--color-paper);
+  border-radius: 0 0 10px 10px;
+  padding: 14px 14px 14px;
+  -webkit-mask: radial-gradient(circle 10px at 0 0, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+  mask: radial-gradient(circle 10px at 0 0, #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle 10px at 100% 0, #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.gp-code {
+  font: 800 clamp(1.7rem, 9vw, 2.2rem) / 1.1 var(--font-mono);
+  letter-spacing: 0.18em;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- draw: a ribbon across the sheet ---------- */
+.gp-ribbon-card {
+  position: relative;
+  overflow: hidden;
+}
+.gp-ribbon-card::before {
+  content: "";
+  position: absolute;
+  right: 28px;
+  top: 0;
+  width: 26px;
+  height: 100%;
+  background: var(--satin);
+  opacity: 0.95;
+}
+.gp-ribbon-card > * {
+  position: relative;
+}
+.gp-ribbon-card > .gp-ribbon-pad {
+  padding-right: 52px;
+}
+@media (max-width: 420px) {
+  .gp-ribbon-card::before {
+    right: 14px;
+    width: 18px;
+  }
+  .gp-ribbon-card > .gp-ribbon-pad {
+    padding-right: 36px;
+  }
+}
+
+/* ---------- "you give to": a parcel in wrapping paper with a tag ---------- */
+.gp-gift {
+  position: relative;
+  padding: 0 4px;
+}
+.gp-gift-paper {
+  position: relative;
+  background-color: var(--gp-c, var(--color-berry-500));
+  background-image: var(--gp-wrap, var(--w-snow));
+  background-size: 72px;
+  padding: 18px 14px 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 8px 8px 0 0;
+  box-shadow: inset 0 -10px 0 rgb(0 0 0 / 0.1);
+}
+.gp-gift-paper::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 18px);
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  background: linear-gradient(90deg, #d9c9a8 0 10%, #fffdf8 10% 40%, #fff 40% 56%, #fffdf8 56% 90%, #d9c9a8 90%);
+}
+.gp-gift-paper > * {
+  position: relative;
+}
+.gp-bow {
+  width: 92px;
+  height: 92px;
+  margin: -6px 0 -34px;
+  color: #fffdf8;
+  filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.35));
+  z-index: 2;
+}
+.gp-gift-paper .twine {
+  height: 30px;
+  background: repeating-linear-gradient(180deg, #d6332a 0 5px, #fffdf8 5px 10px);
+}
+.gp-tagbody {
+  width: min(100%, 270px);
+  padding: 40px 14px 18px;
+}
+.gp-slip {
+  position: relative;
+  z-index: 0;
+  margin: -12px 6px 0;
+  padding: 24px 14px 14px;
+  background: var(--color-card);
+  border-radius: 0 0 8px 8px;
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- envelope: your Santa ---------- */
+.gp-env {
+  position: relative;
+  background: #e4c994;
+  border-radius: 8px;
+  padding: 62px 10px 12px;
+  box-shadow: inset 0 1px 0 #f4e3bc, 0 4px 8px rgb(60 35 10 / 0.28);
+}
+.gp-env-flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 54px;
+  background: #d3b378;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  border-radius: 8px 8px 0 0;
+}
+.gp-wax {
+  position: absolute !important;
+  left: calc(50% - 22px);
+  top: 26px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+}
+.gp-letter {
+  background: var(--color-paper);
+  border-radius: 4px;
+  padding: 16px 14px 14px;
+  box-shadow: 0 2px 4px rgb(60 35 10 / 0.25);
+}
+.gp-note {
+  background: #ffe9a8;
+  padding: 12px 14px 14px;
+  transform: rotate(-0.8deg);
+  box-shadow: 0 4px 5px -2px rgb(60 35 10 / 0.4);
+}
+.gp-pick {
+  display: inline-block;
+  background: var(--color-paper);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 2px dashed rgb(35 23 14 / 0.4);
+  font: 800 1.6rem / 1.1 var(--font-mono);
+  letter-spacing: 0.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- distinct paper objects ---------- */
+.gp-seal {
+  position: relative;
+  background: var(--color-paper);
+  padding: 18px 16px 16px;
+  border-radius: 3px;
+  box-shadow: var(--shadow-card);
+  outline: 2px solid rgb(35 23 14 / 0.22);
+  outline-offset: -7px;
+}
+.gp-seal .sticker {
+  position: absolute;
+  right: -8px;
+  top: -12px;
+}
+.gp-mat {
+  border-radius: 8px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 4px 8px rgb(60 35 10 / 0.4), inset 0 0 0 3px rgb(0 0 0 / 0.18);
+}
+.gp-ticket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  background: var(--color-card);
+  border-radius: 8px;
+  -webkit-mask: radial-gradient(circle 9px at calc(100% - 84px) 0, #0000 97%, #000) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle 9px at calc(100% - 84px) 100%, #0000 97%, #000) 0 100% / 100% 51% no-repeat;
+  mask: radial-gradient(circle 9px at calc(100% - 84px) 0, #0000 97%, #000) 0 0 / 100% 51% no-repeat,
+    radial-gradient(circle 9px at calc(100% - 84px) 100%, #0000 97%, #000) 0 100% / 100% 51% no-repeat;
+}
+.gp-ticket-main {
+  padding: 16px 14px 16px 16px;
+}
+.gp-ticket-stub {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  background: var(--color-tang);
+  border-left: 2px dashed rgb(255 253 246 / 0.9);
+  color: var(--color-ink);
+  text-align: center;
+}
+.gp-ticket-stub b {
+  font: 1000 2rem / 1 var(--font-display);
+}
+.gp-letter-paper {
+  position: relative;
+  padding-bottom: 20px;
+}
+.gp-letter-paper .letter {
+  padding-bottom: 20px;
+}
+.gp-pola {
+  background: #fffdf8;
+  padding: 8px 8px 12px;
+  box-shadow: 0 3px 6px rgb(60 35 10 / 0.35);
+  transform: rotate(var(--r, 0deg));
+}
+.gp-hazard {
+  height: 10px;
+  background: repeating-linear-gradient(135deg, var(--color-berry-500) 0 10px, var(--color-card) 10px 20px);
+}
+
+/* ---------- roster: gifticons on a shelf ---------- */
+.gp-roster {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  row-gap: 16px;
+}
+.gp-mem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.gp-mem-gi {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  align-self: stretch;
+  height: 64px;
+  padding-bottom: 3px;
+  border-bottom: 5px solid var(--color-kraft-dark);
+  box-shadow: 0 3px 0 #7d5d33, 0 7px 5px -2px rgb(60 35 10 / 0.4);
+}
+.gp-mem-n {
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.gp-dot {
+  position: absolute;
+  right: 6px;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-fir);
+  color: #fff;
+  box-shadow: 0 0 0 2px #fffdf8;
+}
+.gp-dot-empty {
+  background: var(--color-card);
+  color: var(--color-muted);
+  box-shadow: 0 0 0 2px #fffdf8, inset 0 0 0 1.5px rgb(35 23 14 / 0.4);
+}
+.gp-dot svg {
+  width: 11px;
+  height: 11px;
+}
+.gp-crown {
+  position: absolute;
+  left: 6px;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-tang);
+  color: var(--color-ink);
+  box-shadow: 0 0 0 2px #fffdf8;
+}
+.gp-crown svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* rows on a receipt (settings, invites) */
+.gp-rows > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 2px dotted rgb(35 23 14 / 0.25);
+}
+.gp-rows > li:last-child {
+  border-bottom: 0;
+}
+.gp-pair {
+  background: var(--color-berry-50);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1.5px rgb(214 51 42 / 0.4);
+}
+
+/* ---------- join: invitation ---------- */
+.gp-invite {
+  position: relative;
+}
+.gp-invite .gp-wrapband {
+  height: 76px;
+  border-radius: 8px 8px 0 0;
+}
+.gp-invite-body {
+  background: var(--color-card);
+  border-radius: 0 0 8px 8px;
+  padding: 26px 18px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-pk,
+  .gp-pk:hover {
+    transition: none;
+  }
+}
