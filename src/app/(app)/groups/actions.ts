@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { giftPicksEnabled, pickGifts, type GiftPick } from "@/lib/ai/gift-picks";
 import { requireUser } from "@/lib/auth";
 import { runDraw } from "@/lib/draw/run";
 import { errorMessage, type ActionState } from "@/lib/errors";
@@ -398,4 +399,48 @@ export async function markChatRead(groupId: string, as: "santa" | "recipient") {
   if (!isUuid(groupId) || (as !== "santa" && as !== "recipient")) return;
   const { supabase } = await requireUser();
   await supabase.rpc("mark_thread_read", { p_group_id: groupId, p_as: as });
+}
+
+/* ------------------------------------------------------------------ */
+/* Gift picks from Kaspi / Wildberries                                 */
+/* ------------------------------------------------------------------ */
+
+// shortcut: in-memory per server instance; each run costs real money, move to the db if it gets abused
+const pickHits = new Map<string, number[]>();
+
+export async function suggestGifts(groupId: string): Promise<{ picks?: GiftPick[]; error?: string }> {
+  assertUuid(groupId);
+  const t = await getT();
+  const { user, supabase } = await requireUser();
+  if (!giftPicksEnabled()) return { error: t.picks.failed };
+
+  // RLS: only my own assignment, and only my recipient's wishlist
+  const { data: mine } = await supabase.from("assignments").select("receiver_id").eq("group_id", groupId).eq("giver_id", user.id).maybeSingle();
+  if (!mine) return { error: t.errors.no_assignment };
+
+  const now = Date.now();
+  const hits = (pickHits.get(user.id) ?? []).filter((at) => now - at < 10 * 60_000);
+  if (hits.length >= 3) return { error: t.picks.rateLimited };
+  pickHits.set(user.id, [...hits, now]);
+
+  const [{ data: group }, { data: items }, { data: info }] = await Promise.all([
+    supabase.from("groups").select("budget, currency").eq("id", groupId).single(),
+    supabase.from("wishlist_items").select("title, comment").eq("group_id", groupId).eq("user_id", mine.receiver_id).order("position"),
+    supabase.from("wishlists").select("interests, sizes, dont_gift").eq("group_id", groupId).eq("user_id", mine.receiver_id).maybeSingle(),
+  ]);
+  if (!group) return { error: t.errors.unknown };
+  try {
+    const picks = await pickGifts({
+      budget: group.budget,
+      currency: group.currency,
+      items: items ?? [],
+      interests: info?.interests ?? null,
+      sizes: info?.sizes ?? null,
+      dontGift: info?.dont_gift ?? null,
+    });
+    return picks.length ? { picks } : { error: t.picks.nothing };
+  } catch (e) {
+    console.error("[picks]", e);
+    return { error: t.picks.failed };
+  }
 }
