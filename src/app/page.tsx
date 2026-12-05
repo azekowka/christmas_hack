@@ -2,6 +2,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, Card, LinkButton } from "@/components/ui";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { WinterScene } from "@/components/winter-scene";
 import { getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
@@ -18,9 +19,12 @@ export default async function LandingPage({ searchParams }: PageProps<"/">) {
           {t.brand.toLowerCase()}
           <span className="text-berry-500">.</span>
         </span>
-        <Link href="/login" className="text-sm font-semibold text-pine-800 underline-offset-4 hover:underline">
-          {t.auth.toLogin}
-        </Link>
+        <div className="flex items-center gap-3">
+          <LanguageSwitcher />
+          <Link href="/login" className="text-sm font-semibold text-pine-800 underline-offset-4 hover:underline">
+            {t.auth.toLogin}
+          </Link>
+        </div>
       </header>
 
       <section className="relative flex flex-col items-center overflow-hidden pt-10 text-center">

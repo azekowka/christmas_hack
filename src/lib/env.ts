@@ -22,9 +22,25 @@ export const publicEnv = {
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     ),
+  telegramBotUsername: () => process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "",
 };
 
 export const serverEnv = {
+  betterAuthSecret: () => required("BETTER_AUTH_SECRET", process.env.BETTER_AUTH_SECRET),
+  betterAuthApiKey: () => process.env.BETTER_AUTH_API_KEY,
+  databaseUrl: () => required("DATABASE_URL", process.env.DATABASE_URL),
+  /** Legacy JWT secret of the Supabase project: signs the tokens RLS sees as auth.uid(). */
+  supabaseJwtSecret: () => required("SUPABASE_JWT_SECRET", process.env.SUPABASE_JWT_SECRET),
+  google: () =>
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }
+      : null,
+  telegramBotToken: () => process.env.TELEGRAM_BOT_TOKEN,
+  telegramGateway: () => ({
+    token: process.env.TELEGRAM_GATEWAY_TOKEN,
+    /** "console" prints codes to the server log instead of sending them (development). */
+    mode: process.env.TELEGRAM_GATEWAY_MODE === "live" ? ("live" as const) : ("console" as const),
+  }),
   supabaseSecretKey: () =>
     required(
       "SUPABASE_SECRET_KEY",

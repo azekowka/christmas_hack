@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { getT } from "@/i18n/server";
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
         <span className="text-berry-500">.</span>
       </Link>
       {children}
+      <LanguageSwitcher className="mx-auto mt-6" />
     </main>
   );
 }

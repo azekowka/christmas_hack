@@ -925,14 +925,16 @@ begin
          u.email::text, p.display_name, p.locale, p.email_notifications
   from claimed c
   join public.profiles p on p.id = c.user_id
-  join auth.users u on u.id = c.user_id
-  where c.read_at is null;
+  join better_auth."user" u on u.id = c.user_id
+  where c.read_at is null
+    and u."emailVerified"
+    and u.email not like '%.invalid';
 end;
 $$;
 
 -- Prepares a user for deletion: hands over or deletes their groups and
 -- repairs draw chains. The auth user itself is deleted afterwards by the
--- server through the Auth admin API, which cascades everything else.
+-- server through Better Auth (deleteUser), which cascades everything else.
 create or replace function public.prepare_account_deletion(p_user_id uuid)
 returns void
 language plpgsql

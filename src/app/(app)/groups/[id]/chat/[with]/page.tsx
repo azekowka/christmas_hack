@@ -9,7 +9,9 @@ import { getGroupContext, getMyExchange } from "@/lib/groups";
 import type { ChatMessage } from "../../../actions";
 import { Chat } from "./chat";
 
-export const metadata: Metadata = { title: "Анонимный чат" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).chat.title };
+}
 
 export default async function ChatPage({ params }: PageProps<"/groups/[id]/chat/[with]">) {
   const { id, with: counterpart } = await params;
@@ -44,7 +46,7 @@ export default async function ChatPage({ params }: PageProps<"/groups/[id]/chat/
         ) : revealedSanta ? (
           <Avatar name={revealedSanta.display_name} url={revealedSanta.avatar_url} size={44} />
         ) : (
-          <SantaAvatar size={44} />
+          <SantaAvatar size={44} label={t.chat.santaName} />
         )}
         <div className="min-w-0">
           <p className="text-xs font-semibold text-berry-600">

@@ -11,3 +11,9 @@ export async function getLocale(): Promise<Locale> {
 export async function getT() {
   return getDictionary(await getLocale());
 }
+
+/** Dictionary + locale, for pages that also format dates, money and plurals. */
+export async function getI18n() {
+  const locale = await getLocale();
+  return { t: getDictionary(locale), locale };
+}
