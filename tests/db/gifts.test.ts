@@ -5,32 +5,12 @@
  *
  *   npx supabase start && npm run test:db
  */
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
 import { runDraw } from "@/lib/draw/run";
+import { adminClient, cleanup, enabled, makeUser, type Client, type User } from "./helpers";
 
-try {
-  process.loadEnvFile(".env.local");
-} catch {
-  /* env may come from the shell */
-}
-
-const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const SECRET = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
-// These tests create and delete users: never point them at a hosted project.
-const isLocal = !!URL && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(URL);
-if (process.env.RUN_DB_TESTS === "1" && URL && !isLocal) {
-  throw new Error("DB tests run only against the local Supabase stack (http://127.0.0.1:54321). Set its env vars in the shell.");
-}
-const enabled = process.env.RUN_DB_TESTS === "1" && isLocal && !!KEY && !!SECRET;
-
-type Client = SupabaseClient<Database>;
-type User = { id: string; client: Client };
-
-const runId = Date.now();
-const createdUsers: string[] = [];
 const createdGroups: string[] = [];
 
 const swipe = (groupId: string, userId: string, key: string, verdict: "like" | "superlike" | "dislike") => ({
@@ -54,23 +34,8 @@ describe.skipIf(!enabled)("gift swipe and AI ideas — RLS", () => {
   const byId = new Map<string, User>();
 
   beforeAll(async () => {
-    admin = createClient<Database>(URL!, SECRET!, { auth: { persistSession: false } });
-    const make = async (i: number): Promise<User> => {
-      const email = `gift-test-${runId}-${i}@example.com`;
-      const password = "Passw0rd-santa";
-      const { data, error } = await admin.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: { display_name: `Участник ${i}` },
-      });
-      if (error) throw error;
-      createdUsers.push(data.user.id);
-      const client = createClient<Database>(URL!, KEY!, { auth: { persistSession: false } });
-      const { error: e2 } = await client.auth.signInWithPassword({ email, password });
-      if (e2) throw e2;
-      return { id: data.user.id, client };
-    };
+    admin = adminClient();
+    const make = (i: number) => makeUser(`Участник ${i}`, 100 + i);
     users = await Promise.all([0, 1, 2, 3].map(make));
     outsider = await make(9);
     for (const u of users) byId.set(u.id, u);
@@ -93,7 +58,7 @@ describe.skipIf(!enabled)("gift swipe and AI ideas — RLS", () => {
   afterAll(async () => {
     if (!admin) return;
     for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+    await cleanup();
   });
 
   it("members swipe for themselves only, and only in their own group", async () => {
@@ -174,7 +139,9 @@ describe.skipIf(!enabled)("gift swipe and AI ideas — RLS", () => {
     expect((await b.client.from("ai_requests").select("*")).data ?? []).toHaveLength(0);
     // unknown kinds and anonymous callers are refused
     expect((await a.client.rpc("take_ai_slot", { p_kind: "free_tokens" })).error).not.toBeNull();
-    const anon = createClient<Database>(URL!, KEY!, { auth: { persistSession: false } });
+    // Kaspi/WB product picks share the same limits
+    expect((await b.client.rpc("take_ai_slot", { p_kind: "product_picks" })).data).toBe(true);
+    const anon = createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
     expect((await anon.rpc("take_ai_slot", { p_kind: "summary" })).error).not.toBeNull();
   });
 

@@ -1,12 +1,12 @@
 "use client";
 
-import { SendHorizontal } from "lucide-react";
+import { SendHorizontal, Undo2, VenetianMask } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { LocalTime } from "@/components/client-ui";
 import { Alert, buttonClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { subscribeAsUser } from "@/lib/supabase/client";
-import { markChatRead, sendChatMessage, type ChatMessage } from "../../../actions";
+import { markChatRead, maskChatMessage, sendChatMessage, type ChatMessage } from "../../../actions";
 
 type Props = {
   groupId: string;
@@ -15,14 +15,18 @@ type Props = {
   as: "santa" | "recipient";
   initialMessages: ChatMessage[];
   emptyText: string;
+  canMask: boolean;
 };
 
-export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Props) {
+export function Chat({ groupId, threadId, as, initialMessages, emptyText, canMask }: Props) {
   const { t } = useT();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [masking, startMasking] = useTransition();
+  const [original, setOriginal] = useState<string | null>(null);
+  const [maskNote, setMaskNote] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // live updates; RLS on Realtime delivers only this thread's messages to us
@@ -63,6 +67,8 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
     const tempId = `temp-${crypto.randomUUID()}`;
     setMessages((prev) => [...prev, { id: tempId, sender_side: as, body, created_at: new Date().toISOString() }]);
     setText("");
+    setOriginal(null);
+    setMaskNote(null);
     startTransition(async () => {
       const res = await sendChatMessage(groupId, as, body);
       setMessages((prev) => {
@@ -74,6 +80,19 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
         setError(res.error);
         setText(body);
       }
+    });
+  }
+
+  function mask() {
+    const body = text.trim();
+    if (!body || masking) return;
+    setError(null);
+    startMasking(async () => {
+      const res = await maskChatMessage(groupId, body);
+      if (res.error || !res.text) return setError(res.error ?? t.chat.maskFailed);
+      setOriginal(body);
+      setText(res.text);
+      setMaskNote(res.removedIdentity ? t.chat.maskRemovedIdentity : t.chat.masked);
     });
   }
 
@@ -114,6 +133,22 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
             {error}
           </Alert>
         ) : null}
+        {maskNote ? (
+          <p className="mb-2 flex items-center justify-between gap-2 text-sm text-pine-800">
+            <span>{maskNote}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setText(original ?? text);
+                setOriginal(null);
+                setMaskNote(null);
+              }}
+              className="inline-flex shrink-0 items-center gap-1 font-semibold text-pine-700 hover:text-pine-900"
+            >
+              <Undo2 className="size-4" /> {t.chat.unmask}
+            </button>
+          </p>
+        ) : null}
         <form
           className="flex items-end gap-2"
           onSubmit={(e) => {
@@ -139,9 +174,21 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText }: Prop
             placeholder={t.chat.placeholder}
             className="max-h-36 min-h-12 flex-1 resize-none rounded-2xl border-0 bg-white px-4 py-3 text-[16px] shadow-sm ring-1 ring-pine-900/15 focus:ring-2 focus:ring-pine-600 focus:outline-none"
           />
+          {canMask && as === "santa" ? (
+            <button
+              type="button"
+              onClick={mask}
+              disabled={!text.trim() || masking || pending}
+              aria-label={t.chat.mask}
+              title={t.chat.mask}
+              className={buttonClass("secondary", "md", "size-12 !px-0" + (masking ? " animate-pulse" : ""))}
+            >
+              <VenetianMask className="size-5" />
+            </button>
+          ) : null}
           <button
             type="submit"
-            disabled={!text.trim() || pending}
+            disabled={!text.trim() || pending || masking}
             aria-label={t.chat.send}
             className={buttonClass("primary", "md", "size-12 !px-0")}
           >

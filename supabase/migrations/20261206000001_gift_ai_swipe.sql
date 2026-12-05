@@ -60,7 +60,7 @@ create index gift_idea_runs_giver_idx on public.gift_idea_runs (group_id, giver_
 create table public.ai_requests (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
-  kind text not null check (kind in ('swipe_cards', 'summary', 'gift_ideas')),
+  kind text not null check (kind in ('swipe_cards', 'summary', 'gift_ideas', 'product_picks')),
   created_at timestamptz not null default now()
 );
 
@@ -139,6 +139,8 @@ begin
     when 'swipe_cards' then 20
     when 'summary' then 10
     when 'gift_ideas' then 10
+    -- web search on Kaspi / Wildberries: the most expensive call
+    when 'product_picks' then 5
   end;
   if v_limit is null then
     raise exception 'invalid_kind';

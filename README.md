@@ -6,7 +6,7 @@
 вручения каждый Санта может раскрыться.
 
 **Стек:** Next.js 16 (App Router, Server Actions) · React 19 · Supabase (Postgres + RLS,
-Auth, Realtime, Storage) · Tailwind CSS 4 · Vitest · деплой на Vercel.
+Realtime, Storage) · Better Auth · Tailwind CSS 4 · Vitest · деплой на Vercel.
 
 Интерфейс сделан в первую очередь под телефон (mobile-first, safe-area, крупные кнопки,
 `16px` в полях, чтобы iOS не зумил), но хорошо выглядит и на десктопе. Языки: русский,
@@ -18,7 +18,7 @@ Auth, Realtime, Storage) · Tailwind CSS 4 · Vitest · деплой на Vercel
 
 | Требование | Как сделано |
 |---|---|
-| **Авторизация и профиль** | Почта + пароль (Supabase Auth, bcrypt), восстановление пароля. Профиль: имя и аватар (сжимается в браузере до 256×256 WebP, EXIF удаляется). |
+| **Авторизация и профиль** | Вход через Better Auth: почта + пароль, телефон (код приходит в Telegram), Telegram, Google; привязка нескольких способов в профиле, восстановление пароля. Профиль: имя и аватар (сжимается в браузере до 256×256 WebP, EXIF удаляется). |
 | **Группы** | Создание (название, описание, бюджет, валюта, дата и время жеребьёвки, дата вручения, часовой пояс). Приглашение по ссылке `/join/КОД` или по коду: регистр не важен, `O` и `0` не путаются. Список участников. Пользователь может быть в нескольких группах. Организатор может сменить код, удалить участника или группу. |
 | **Вишлист** | Позиции (название, комментарий, ссылка), интересы, размеры и «что точно не дарить». Вишлист видят только владелец и его Санта. |
 | **Жеребьёвка** | Проходит на сервере, автоматически в назначенное время или раньше по кнопке организатора. Каждый дарит ровно один подарок и получает ровно один, никто не дарит себе. Организатор задаёт исключения (пары и семьи). Если жеребьёвка невозможна, сообщение называет конкретных людей. |
@@ -95,8 +95,8 @@ Auth, Realtime, Storage) · Tailwind CSS 4 · Vitest · деплой на Vercel
   которой нет в API.
 - Server Actions каждый раз заново проверяют пользователя, а все id из браузера
   валидируются (UUID + zod).
-- Пароли хеширует Supabase Auth (bcrypt). Минимальная длина 8 символов, нужны буквы
-  и цифры. Восстановление пароля не раскрывает, есть ли такой аккаунт.
+- Пароли хеширует Better Auth (scrypt). Минимальная длина 8 символов, нужны буквы
+  и цифры. Коды входа по телефону: 6 цифр, 5 минут, 5 попыток, лимиты запросов в БД. Восстановление пароля не раскрывает, есть ли такой аккаунт.
 - Заголовки безопасности: HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`,
   `Permissions-Policy`. Редиректы после входа только внутри сайта.
 - Секреты (`SUPABASE_SECRET_KEY`, `CRON_SECRET`, SMTP) живут только на сервере и не
@@ -124,7 +124,7 @@ Auth, Realtime, Storage) · Tailwind CSS 4 · Vitest · деплой на Vercel
   1. если пользователь организатор, группа переходит следующему участнику (или
      удаляется, если он был один);
   2. пары пересобираются;
-  3. удаляются аватар, фото полученных подарков и пользователь Auth;
+  3. удаляются аватар, фото полученных подарков и пользователь Better Auth;
   4. профиль, вишлисты, сообщения и уведомления удаляются каскадно.
 - Политика конфиденциальности: `/privacy`. Согласие с ней запрашивается при
   регистрации.
@@ -147,13 +147,16 @@ npx supabase start
 cp .env.example .env.local
 ```
 
-Заполните `.env.local` значениями из вывода `npx supabase status`:
+Заполните `.env.local` значениями из вывода `npx supabase status` (и см. раздел «Авторизация» ниже):
 
 - `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=` значение `PUBLISHABLE_KEY`
 - `SUPABASE_SECRET_KEY=` значение `SECRET_KEY`
 - `NEXT_PUBLIC_SITE_URL=http://localhost:3000`
 - `CRON_SECRET=` любая строка
+- `BETTER_AUTH_SECRET=` любая длинная строка (`openssl rand -base64 32`)
+- `SUPABASE_JWT_SECRET=` значение `JWT_SECRET` из `npx supabase status`
+- `DATABASE_URL=postgresql://better_auth_app:<пароль>@127.0.0.1:54322/postgres` (пароль роли: `alter role better_auth_app password '...'`)
 - `SMTP_HOST=127.0.0.1` и `SMTP_PORT=54325`: письма появятся в Mailpit на http://127.0.0.1:54324
 
 ```bash
@@ -185,6 +188,32 @@ npm run test:db
 npm run db:reset && npm run db:types
 ```
 
+## Авторизация (Better Auth)
+
+Сессии ведёт [Better Auth](https://better-auth.com); таблицы лежат в схеме
+`better_auth`, которую не видно через Data API (доступ только у роли
+`better_auth_app`, `DATABASE_URL`).
+
+**Мост к Supabase.** Вся защита данных (RLS, RPC, Storage, Realtime) работает на
+`auth.uid()`. Поэтому для вошедшего пользователя сервер выпускает короткий (10 минут)
+JWT с `sub = id пользователя`, подписанный `SUPABASE_JWT_SECRET`
+(`src/lib/supabase/token.ts`). Браузер получает такой токен на
+`/api/supabase-token` для Realtime и загрузки фото.
+
+| Способ | Что нужно настроить |
+|---|---|
+| Почта + пароль | SMTP (`SMTP_*`). Без SMTP письма-подтверждения не требуются, а ссылки печатаются в лог сервера |
+| Google | [Google Cloud](https://console.cloud.google.com) → OAuth client (Web), redirect `<site>/api/auth/callback/google`; `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
+| Telegram | @BotFather: `/newbot`, затем `/setdomain <домен>`; `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`. Виджет не работает на localhost: нужен ngrok или cloudflared |
+| Телефон | Код доставляется в Telegram через [Telegram Gateway](https://gateway.telegram.org): `TELEGRAM_GATEWAY_TOKEN`, `TELEGRAM_GATEWAY_MODE=live`. В режиме `console` код печатается в лог сервера |
+| Защита от ботов | `BETTER_AUTH_API_KEY` включает `dash()` и `sentinel()` из `@better-auth/infra` |
+
+Пользователи без почты (телефон, Telegram) получают служебный адрес `*.invalid`:
+письма на него не отправляются.
+
+`npm run test:auth` проверяет вход по почте, телефону и Telegram на настоящей базе
+(нужны `DATABASE_URL` и `ADMIN_DATABASE_URL`).
+
 ## Деплой (Supabase + Vercel)
 
 ### 1. Supabase
@@ -201,15 +230,17 @@ npx supabase db push
 ```
 
    Можно и вручную: выполните файлы по порядку в SQL Editor.
-3. **Authentication → URL Configuration:**
-   - Site URL: `https://<ваш-домен>.vercel.app`
-   - Redirect URLs: `https://<ваш-домен>.vercel.app/**` (и превью-домены, если нужны)
-4. **Authentication → Sign In / Providers → Email.** Встроенная почта Supabase
-   ограничена несколькими письмами в час. Выберите одно:
-   - подключите свой SMTP (Authentication → SMTP Settings). Рекомендуется: тогда
-     будут работать подтверждение почты и сброс пароля;
-   - или выключите «Confirm email», чтобы вход работал сразу после регистрации.
-5. Возьмите ключи в **Project Settings → API Keys**: publishable и secret.
+3. **Authentication** в Supabase больше не используется: отключите все провайдеры
+   и регистрацию (Authentication → Sign In / Providers). Вход ведёт Better Auth.
+4. Задайте пароль роли `better_auth_app` (SQL Editor) и соберите `DATABASE_URL`
+   (Connect → Transaction pooler, порт 6543):
+
+```sql
+alter role better_auth_app password 'длинный-случайный-пароль';
+```
+
+5. Возьмите ключи в **Project Settings → API Keys**: publishable и secret, а в
+   **JWT Keys → Legacy JWT Secret** секрет для `SUPABASE_JWT_SECRET`.
 
 ### 2. Vercel
 
@@ -265,6 +296,25 @@ src/
 supabase/migrations/   схема, RLS и права, SQL-функции
 tests/db/              тесты безопасности против реального Supabase
 ```
+
+## Бонусы
+
+- **🎭 Маскировка стиля в чате.** Санта жмёт маску, Claude (Haiku) переписывает
+  сообщение нейтральным языком: без словечек, смайлов и имён. Текст можно поправить
+  или вернуть оригинал. Оригинал никуда не сохраняется. Нужен `ANTHROPIC_API_KEY`,
+  без него кнопки нет.
+- **😈 Гринч (White Elephant).** Бонусный раунд после жеребьёвки: каждый приносит
+  смешной подарок «в коробке», ходы по жребию, можно открыть коробку или утащить
+  чужой подарок. Ограбленный ходит сразу, но не может сразу утащить обратно,
+  подарок замерзает после 2 краж. Кто что принёс, API не отдаёт никому. Ходы
+  приходят всем в realtime. Логика в `supabase/migrations/20261205000001_grinch.sql`.
+- **🔐 Проверяемая жеребьёвка (Bitcoin).** После жеребьёвки каждая пара превращается
+  в `sha256(group:giver:receiver:salt)`, соль знает только даритель. Из отсортированных
+  хешей считается `root` и отправляется в OpenTimestamps, а оттуда в блок Bitcoin
+  (ключ — группа и версия, значение — root). На странице «Честная жеребьёвка»
+  даритель проверяет в браузере, что его пара есть в отпечатке, и скачивает
+  `.txt` + `.ots` для opentimestamps.org. Если цепочка пересобиралась, пишется
+  новая версия.
 
 ## Дальше (бонусные функции)
 

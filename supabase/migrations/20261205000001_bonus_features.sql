@@ -11,34 +11,6 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- Language from sign-up metadata
--- ---------------------------------------------------------------------
-create or replace function private.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_name text;
-  v_locale text := coalesce(new.raw_user_meta_data ->> 'locale', 'ru');
-begin
-  v_name := coalesce(
-    nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
-    nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
-    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
-    'Санта'
-  );
-  if v_locale not in ('ru', 'kk', 'en') then
-    v_locale := 'ru';
-  end if;
-  insert into public.profiles (id, display_name, locale)
-  values (new.id, left(v_name, 60), v_locale);
-  return new;
-end;
-$$;
-
--- ---------------------------------------------------------------------
 -- Thanks, gift photo and delivery status live on the pair itself
 -- ---------------------------------------------------------------------
 alter table public.assignments
@@ -490,8 +462,8 @@ begin
 
     select m.user_id into v_member
     from public.group_members m
-    join auth.users u on u.id = m.user_id
-    where m.group_id = p_group_id and lower(u.email) = v_email;
+    join better_auth."user" u on u.id = m.user_id
+    where m.group_id = p_group_id and lower(u.email) = v_email and u."emailVerified";
 
     if found then
       if v_team is not null then
@@ -630,7 +602,7 @@ begin
   select i.* into v_invite
   from public.group_invites i
   where i.group_id = v_group.id
-    and i.email = (select lower(u.email) from auth.users u where u.id = v_uid);
+    and i.email = (select lower(u.email) from better_auth."user" u where u.id = v_uid and u."emailVerified");
 
   insert into public.group_members (group_id, user_id, role, team)
   values (v_group.id, v_uid, 'member', v_invite.team);
