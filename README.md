@@ -205,7 +205,8 @@ JWT с `sub = id пользователя`, подписанный `SUPABASE_JWT
 | Почта + пароль | SMTP (`SMTP_*`). Без SMTP письма-подтверждения не требуются, а ссылки печатаются в лог сервера |
 | Google | [Google Cloud](https://console.cloud.google.com) → OAuth client (Web), redirect `<site>/api/auth/callback/google`; `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Telegram | @BotFather: `/newbot`, затем `/setdomain <домен>`; `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`. Виджет не работает на localhost: нужен ngrok или cloudflared |
-| Телефон | Код доставляется в Telegram через [Telegram Gateway](https://gateway.telegram.org): `TELEGRAM_GATEWAY_TOKEN`, `TELEGRAM_GATEWAY_MODE=live`. В режиме `console` код печатается в лог сервера |
+| Вход через бота | Без ввода номера: кнопка открывает `t.me/<бот>?start=…`, бот подтверждает вход. Нужен `TELEGRAM_WEBHOOK_SECRET` (любая случайная строка) и один раз `setWebhook` (команда в `.env.example`). Таблица `better_auth.telegram_login` (миграция `20261205000002`) |
+| Телефон | Вкладка «Телефон» видна, только если задан токен и `TELEGRAM_GATEWAY_MODE=live`. Код доставляется в Telegram через [Telegram Gateway](https://gateway.telegram.org): `TELEGRAM_GATEWAY_TOKEN`, `TELEGRAM_GATEWAY_MODE=live`. В режиме `console` код печатается в лог сервера |
 | Защита от ботов | `BETTER_AUTH_API_KEY` включает `dash()` и `sentinel()` из `@better-auth/infra` |
 
 Пользователи без почты (телефон, Telegram) получают служебный адрес `*.invalid`:

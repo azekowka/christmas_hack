@@ -22,7 +22,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {sp.error ? <Alert tone="error" className="mb-4">{sp.error === "oauth" ? t.errors.oauth : t.auth.callbackError}</Alert> : null}
       {sp.reset ? <Alert tone="success" className="mb-4">{t.auth.resetDone}</Alert> : null}
       {sp.deleted ? <Alert tone="success" className="mb-4">{t.auth.accountDeleted}</Alert> : null}
-      <LoginForm next={next} google={serverEnv.google() !== null} />
+      <LoginForm next={next} google={serverEnv.google() !== null} phone={serverEnv.phoneSignIn()} />
     </Card>
   );
 }

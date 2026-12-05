@@ -25,6 +25,7 @@ run("Better Auth flows", () => {
     vi.stubEnv("NEXT_PUBLIC_TELEGRAM_BOT_USERNAME", "test_bot");
     vi.stubEnv("TELEGRAM_GATEWAY_MODE", "console");
     vi.stubEnv("SUPABASE_JWT_SECRET", "x".repeat(40));
+    vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", "hook-secret");
     admin = new Client({ connectionString: process.env.ADMIN_DATABASE_URL });
     await admin.connect();
     ({ auth } = await import("@/lib/auth/server"));
@@ -146,6 +147,40 @@ run("Better Auth flows", () => {
     await auth.api.setPassword({ body: { newPassword: "Secret123" }, headers });
     const row = (await admin.query(`select email, "emailVerified" from better_auth."user" where id = $1`, [user.id])).rows[0];
     expect(row).toEqual({ email, emailVerified: false });
+  });
+
+  it("signs in through the Telegram bot link: start → webhook confirms → claim → session, single use", async () => {
+    const bot = await import("@/lib/telegram-bot-login");
+    const tgId = Math.floor(100000000 + Math.random() * 800000000);
+    const login = await bot.startBotLogin("10.1.1.1");
+    expect(login).not.toBeNull();
+    expect(await bot.claimBotLogin(login!.secret)).toBe("pending");
+
+    // wrong code / expired code never confirms; the first Start wins
+    expect(await bot.confirmBotLogin("x".repeat(22), { id: tgId })).toBe(false);
+    expect(await bot.confirmBotLogin(login!.code, { id: tgId, first_name: "Айгерим", username: `ai_${tgId}` })).toBe(true);
+    expect(await bot.confirmBotLogin(login!.code, { id: tgId + 1 })).toBe(false);
+
+    // a stolen code is useless without the secret
+    expect(await bot.claimBotLogin("y".repeat(43))).toBe("expired");
+
+    const identity = await bot.claimBotLogin(login!.secret);
+    expect(identity).toMatchObject({ telegramId: String(tgId), firstName: "Айгерим" });
+    expect(await bot.claimBotLogin(login!.secret)).toBe("expired"); // single use
+
+    const res = await bot.signInConfirmed(identity as never, new Headers());
+    expect(res.ok).toBe(true);
+    expect(res.headers.getSetCookie().some((c) => c.startsWith("santa.session_token="))).toBe(true);
+    const { user } = (await res.json()) as { user: { id: string } };
+    created.push(user.id);
+    expect((await profile(user.id)).display_name).toBe("Айгерим");
+  });
+
+  it("limits bot logins per IP", async () => {
+    const bot = await import("@/lib/telegram-bot-login");
+    const ip = `10.2.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+    for (let i = 0; i < 10; i++) expect(await bot.startBotLogin(ip)).not.toBeNull();
+    expect(await bot.startBotLogin(ip)).toBeNull();
   });
 
   it("keeps better_auth tables away from anon / authenticated", async () => {

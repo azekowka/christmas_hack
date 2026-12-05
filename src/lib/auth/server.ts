@@ -17,7 +17,7 @@ import { sendTelegramCode } from "@/lib/telegram-gateway";
 
 /** One connection pool per server instance (survives hot reloads in development). */
 const globalForPool = globalThis as unknown as { __authPool?: Pool };
-const getPool = () => (globalForPool.__authPool ??= new Pool({ connectionString: serverEnv.databaseUrl(), max: 5 }));
+export const getPool = () => (globalForPool.__authPool ??= new Pool({ connectionString: serverEnv.databaseUrl(), max: 5 }));
 
 const AVATAR_BUCKET = "avatars";
 const isProd = process.env.NODE_ENV === "production";

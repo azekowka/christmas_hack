@@ -41,6 +41,13 @@ export const serverEnv = {
     /** "console" prints codes to the server log instead of sending them (development). */
     mode: process.env.TELEGRAM_GATEWAY_MODE === "live" ? ("live" as const) : ("console" as const),
   }),
+  /** Phone sign-in needs a real delivery channel; the "console" mode only prints codes to the log. */
+  phoneSignIn: () => {
+    const { token, mode } = serverEnv.telegramGateway();
+    return mode === "live" && Boolean(token);
+  },
+  /** Secret Telegram sends back in X-Telegram-Bot-Api-Secret-Token on every webhook call. */
+  telegramWebhookSecret: () => process.env.TELEGRAM_WEBHOOK_SECRET,
   supabaseSecretKey: () =>
     required(
       "SUPABASE_SECRET_KEY",

@@ -123,7 +123,7 @@ function TelegramLink({ onLinked }: { onLinked: () => void }) {
 }
 
 /** Profile block: which ways of signing in are linked, link or unlink them. */
-export function SignInMethods({ methods }: { methods: Methods }) {
+export function SignInMethods({ methods, phoneEnabled }: { methods: Methods; phoneEnabled: boolean }) {
   const { t } = useT();
   const router = useRouter();
   const [open, setOpen] = useState<null | "email" | "phone" | "telegram">(null);
@@ -161,13 +161,17 @@ export function SignInMethods({ methods }: { methods: Methods }) {
       <ul className="divide-y divide-pine-600/10">
         <Row title={t.auth.emailMethod} detail={methods.email} linked={Boolean(methods.email)} action={methods.email ? null : linkBtn("email")} />
         {open === "email" ? <EmailLoginForm /> : null}
-        <Row
-          title={t.auth.phoneMethod}
-          detail={methods.phone}
-          linked={Boolean(methods.phone)}
-          action={methods.phone ? null : linkBtn("phone")}
-        />
-        {open === "phone" ? <PhoneLink /> : null}
+        {phoneEnabled || methods.phone ? (
+          <>
+            <Row
+              title={t.auth.phoneMethod}
+              detail={methods.phone}
+              linked={Boolean(methods.phone)}
+              action={methods.phone ? null : linkBtn("phone")}
+            />
+            {open === "phone" ? <PhoneLink /> : null}
+          </>
+        ) : null}
         {process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ? (
           <>
             <Row

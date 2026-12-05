@@ -25,6 +25,10 @@ export async function sendTelegramCode(phone: string, code: string): Promise<voi
   const { token, mode } = serverEnv.telegramGateway();
 
   if (mode === "console") {
+    // Codes that only reach the log would lock real users out (and expose codes to log readers).
+    if (process.env.NODE_ENV === "production") {
+      throw new APIError("SERVICE_UNAVAILABLE", { code: "PHONE_SIGNIN_DISABLED", message: "PHONE_SIGNIN_DISABLED" });
+    }
     console.info(`[telegram-gateway:console] code for ${phone}: ${code}`);
     return;
   }

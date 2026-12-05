@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
 import { auth } from "@/lib/auth/server";
+import { serverEnv } from "@/lib/env";
 import { isPlaceholderEmail } from "@/lib/phone";
 import { AvatarUploader, DeleteAccountForm, ProfileForm } from "./forms";
 import { SignInMethods, type Methods } from "./methods";
@@ -47,7 +48,7 @@ export default async function ProfilePage() {
       <Card>
         <CardTitle icon="🔑">{t.auth.methodsTitle}</CardTitle>
         <p className="mb-2 text-sm text-muted">{t.auth.methodsHint}</p>
-        <SignInMethods methods={methods} />
+        <SignInMethods methods={methods} phoneEnabled={serverEnv.phoneSignIn()} />
       </Card>
 
       <Card>

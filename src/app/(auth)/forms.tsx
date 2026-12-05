@@ -201,6 +201,83 @@ export function TelegramWidget({
   );
 }
 
+/** Sign-in through the Telegram bot: open t.me link, press Start, the page picks the session up. */
+function TelegramBotButton({ next }: { next?: string }) {
+  const { t } = useT();
+  const [state, setState] = useState<"idle" | "starting" | "waiting">("idle");
+  const [link, setLink] = useState<string | null>(null);
+  const [secret, setSecret] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!secret) return;
+    const stop = Date.now() + 5 * 60_000;
+    let busy = false;
+    const timer = setInterval(async () => {
+      if (busy) return;
+      if (Date.now() > stop) {
+        clearInterval(timer);
+        setState("idle");
+        setSecret(null);
+        return setError(t.auth.botExpired);
+      }
+      busy = true;
+      try {
+        const res = await fetch("/api/telegram/poll", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ secret }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { status?: string };
+        if (body.status === "ok") {
+          clearInterval(timer);
+          window.location.assign(afterUrl(next));
+        } else if (body.status === "expired" || body.status === "error") {
+          clearInterval(timer);
+          setState("idle");
+          setSecret(null);
+          setError(t.auth.botExpired);
+        }
+      } finally {
+        busy = false;
+      }
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [secret, next, t]);
+
+  async function start() {
+    setError(null);
+    setState("starting");
+    const res = await fetch("/api/telegram/start", { method: "POST" }).catch(() => null);
+    const body = (await res?.json().catch(() => null)) as { secret?: string; url?: string; error?: string } | null;
+    if (!res?.ok || !body?.secret || !body.url) {
+      setState("idle");
+      return setError(body?.error === "rate_limited" ? t.errors.rate_limited : t.errors.unknown);
+    }
+    setLink(body.url);
+    setSecret(body.secret);
+    setState("waiting");
+    window.open(body.url, "_blank", "noopener");
+  }
+
+  return (
+    <div className="space-y-2">
+      <button type="button" className={buttonClass("secondary", "lg", "w-full")} onClick={start} disabled={state !== "idle"}>
+        {t.auth.withTelegramBot}
+      </button>
+      {state === "waiting" && link ? (
+        <p className="text-center text-sm text-muted">
+          {t.auth.botWaiting}{" "}
+          <a href={link} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            {t.auth.botOpen}
+          </a>
+        </p>
+      ) : null}
+      {error ? <Alert tone="error">{error}</Alert> : null}
+    </div>
+  );
+}
+
 /** "or continue with…" under the main form. */
 function SocialButtons({ next, google }: { next?: string; google: boolean }) {
   const { t } = useT();
@@ -230,6 +307,7 @@ function SocialButtons({ next, google }: { next?: string; google: boolean }) {
           {t.auth.withGoogle}
         </button>
       ) : null}
+      {telegram ? <TelegramBotButton next={next} /> : null}
       {telegram ? (
         <TelegramWidget
           onAuth={async (data) => {
@@ -245,11 +323,12 @@ function SocialButtons({ next, google }: { next?: string; google: boolean }) {
 }
 
 /** Sign-in: e-mail + password or phone (code in Telegram), plus Google and Telegram. */
-export function LoginForm({ next, google }: { next?: string; google: boolean }) {
+export function LoginForm({ next, google, phone }: { next?: string; google: boolean; phone: boolean }) {
   const { t } = useT();
   const [tab, setTab] = useState<"email" | "phone">("email");
   return (
     <div>
+      {phone ? (
       <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-pine-50 p-1 text-sm font-bold">
         {(["email", "phone"] as const).map((id) => (
           <button
@@ -264,7 +343,8 @@ export function LoginForm({ next, google }: { next?: string; google: boolean }) 
           </button>
         ))}
       </div>
-      {tab === "email" ? <EmailLoginForm next={next} /> : <PhoneForm next={next} />}
+      ) : null}
+      {tab === "email" || !phone ? <EmailLoginForm next={next} /> : <PhoneForm next={next} />}
       <SocialButtons next={next} google={google} />
     </div>
   );
