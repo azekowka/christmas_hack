@@ -24,7 +24,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
   const [{ data: items }, { data: info }, { data: delivery }, { data: swipes }] = await Promise.all([
     supabase
       .from("wishlist_items")
-      .select("id, title, comment, url")
+      .select("id, title, comment, url, image_url, price, currency")
       .eq("group_id", id)
       .eq("user_id", user.id)
       .order("position"),

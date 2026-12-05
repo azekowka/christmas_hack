@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDueDraws } from "@/lib/draw/run";
 import { serverEnv } from "@/lib/env";
 import { processEmailQueue } from "@/lib/notifications/email";
@@ -23,7 +24,8 @@ function authorized(request: NextRequest) {
  *  - queues "exchange is in 3 / 1 / 0 days" reminders (once per day each),
  *  - deletes delivery details and invites that are no longer needed, and
  *    photos of pairs that no longer exist,
- *  - sends queued e-mails.
+ *  - sends queued e-mails,
+ *  - timestamps new draw proofs in Bitcoin (OpenTimestamps).
  * Safe to call as often as you like — every step is idempotent.
  */
 export async function GET(request: NextRequest) {
@@ -39,6 +41,7 @@ export async function GET(request: NextRequest) {
     return 0;
   });
   const emails = await processEmailQueue(200);
+  await stampPendingProofs();
 
   return NextResponse.json({ ok: true, draws, reminders: reminders ?? 0, purged, orphanPhotos, emails });
 }

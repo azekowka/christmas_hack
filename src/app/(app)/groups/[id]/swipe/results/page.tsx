@@ -98,11 +98,11 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
                         {s.emoji ?? "🎁"}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 font-bold text-pine-900">
+                        <p className="line-clamp-2 font-bold text-pine-900">
                           {s.verdict === "superlike" ? (
-                            <Star className="size-4 shrink-0 fill-gold-400 text-gold-500" aria-label={t.gifts.superlike} />
+                            <Star className="mr-1 inline size-4 -translate-y-px fill-gold-400 text-gold-500" aria-label={t.gifts.superlike} />
                           ) : null}
-                          <span className="truncate">{s.title}</span>
+                          {s.title}
                         </p>
                         <p className="text-sm tabular-nums text-muted">
                           {money(s.price_min)} – {money(s.price_max)}

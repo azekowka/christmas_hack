@@ -17,6 +17,8 @@ import { unmarkGiftSent } from "../../exchange-actions";
 import { SendGiftForm } from "../exchange-forms";
 import { WishlistItems } from "../wishlist-view";
 import { GiftIdeas, RecipientTaste } from "./gift-helper";
+import { GiftPicks } from "./gift-picks";
+import { giftPicksEnabled } from "@/lib/ai/gift-picks";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).recipient.title };
@@ -36,7 +38,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
   const [{ data: items }, { data: info }, { data: delivery }, photos, swipes, { data: ideaRun }] = await Promise.all([
     supabase
       .from("wishlist_items")
-      .select("id, title, comment, url")
+      .select("id, title, comment, url, image_url, price, currency")
       .eq("group_id", id)
       .eq("user_id", recipient.user_id)
       .order("position"),
@@ -189,6 +191,8 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         )}
       </Card>
 
+      <RecipientTaste t={t} locale={locale} currency={group.currency} swipes={swipes} note={info?.swipe_summary ?? null} />
+
       <GiftIdeas
         t={t}
         locale={locale}
@@ -198,8 +202,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         aiEnabled={isAiEnabled()}
         thinProfile={thinProfile}
       />
-
-      <RecipientTaste t={t} locale={locale} currency={group.currency} swipes={swipes} note={info?.swipe_summary ?? null} />
+      {giftPicksEnabled() ? <GiftPicks groupId={id} /> : null}
     </div>
   );
 }

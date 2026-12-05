@@ -175,10 +175,12 @@ export function Avatar({
   const style = { width: size, height: size, fontSize: Math.max(11, size * 0.38) };
   if (url) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- tiny user avatars from Supabase Storage
+      // eslint-disable-next-line @next/next/no-img-element -- tiny avatars from Storage or Google / Telegram
       <img
         src={url}
         alt={name}
+        // Google / Telegram photos: don't leak our page URL to their CDNs
+        referrerPolicy="no-referrer"
         width={size}
         height={size}
         className={clsx("shrink-0 rounded-full object-cover ring-2 ring-white", className)}

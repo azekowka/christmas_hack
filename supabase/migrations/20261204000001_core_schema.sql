@@ -62,10 +62,10 @@ $$;
 
 -- ---------------------------------------------------------------------
 -- Profiles (minimal personal data: display name + optional avatar)
--- Email lives only in auth.users and is never exposed to other users.
+-- Email lives only in better_auth."user" and is never exposed to other users.
 -- ---------------------------------------------------------------------
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id uuid primary key references better_auth."user" (id) on delete cascade,
   display_name text not null check (char_length(btrim(display_name)) between 1 and 60),
   avatar_url text check (avatar_url is null or char_length(avatar_url) <= 500),
   locale text not null default 'ru' check (locale in ('ru', 'kk', 'en')),
@@ -86,20 +86,21 @@ as $$
 declare
   v_name text;
 begin
+  -- placeholder addresses (phone / Telegram sign-ups) end with ".invalid"
   v_name := coalesce(
-    nullif(btrim(new.raw_user_meta_data ->> 'display_name'), ''),
-    nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
-    nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
+    nullif(btrim(new.name), ''),
+    case when new.email like '%.invalid' then null
+         else nullif(split_part(coalesce(new.email, ''), '@', 1), '') end,
     'Санта'
   );
-  insert into public.profiles (id, display_name)
-  values (new.id, left(v_name, 60));
+  insert into public.profiles (id, display_name, locale)
+  values (new.id, left(v_name, 60), coalesce(new.locale, 'ru'));
   return new;
 end;
 $$;
 
 create trigger on_auth_user_created
-  after insert on auth.users
+  after insert on better_auth."user"
   for each row execute function private.handle_new_user();
 
 -- ---------------------------------------------------------------------
@@ -118,7 +119,7 @@ create table public.groups (
   status public.group_status not null default 'open',
   drawn_at timestamptz,
   draw_error text,
-  created_by uuid references auth.users (id) on delete set null,
+  created_by uuid references better_auth."user" (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

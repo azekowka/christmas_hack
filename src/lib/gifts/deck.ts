@@ -206,10 +206,10 @@ export function rankLikes<T extends RankedSwipe>(swipes: readonly T[]): T[] {
     );
 }
 
-/** Where the Santa can search for an idea: Ozon for RUB groups, Kaspi otherwise. */
+/** Where the Santa can search for an idea: Wildberries for RUB groups, Kaspi otherwise (the shops we import from). */
 export function marketplaceSearchUrl(query: string, currency: string): string {
   const q = encodeURIComponent(query.trim());
-  return currency === "RUB" ? `https://www.ozon.ru/search/?text=${q}` : `https://kaspi.kz/shop/search/?text=${q}`;
+  return currency === "RUB" ? `https://www.wildberries.ru/catalog/0/search.aspx?search=${q}` : `https://kaspi.kz/shop/search/?text=${q}`;
 }
 
 /** Stable key for an AI card, so the same idea is never swiped twice. */
