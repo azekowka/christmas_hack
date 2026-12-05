@@ -403,14 +403,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"data": NonNullable<Json>,"email_pending": boolean,"emailed_at": string | null,"group_id": string | null,"id": string,"read_at": string | null,"type": string,"user_id": string
+                    "created_at": string,"data": NonNullable<Json>,"email_pending": boolean,"emailed_at": string | null,"group_id": string | null,"id": string,"read_at": string | null,"telegram_sent_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"type": string,"user_id": string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"data"?: NonNullable<Json>,"email_pending"?: boolean,"emailed_at"?: string | null,"group_id"?: string | null,"id"?: string,"read_at"?: string | null,"telegram_sent_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -437,6 +437,20 @@ isOneToOne: false
                   }
                   Update: {
                     "avatar_url"?: string | null,"created_at"?: string,"display_name"?: string,"email_notifications"?: boolean,"id"?: string,"locale"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"telegram_chats": {
+                  Row: {
+                    "chat_id": number,"notifications": boolean,"telegram_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "chat_id": number,"notifications"?: boolean,"telegram_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "chat_id"?: number,"notifications"?: boolean,"telegram_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -489,7 +503,7 @@ isOneToOne: true
           Functions: {
             "claim_email_batch":
 { Args: { "p_limit"?: number }; Returns: {
-              "data": Json,"display_name": string,"email": string,"email_notifications": boolean,"group_id": string,"locale": string,"notification_id": string,"type": string,"user_id": string
+              "data": Json,"display_name": string,"email": string,"email_notifications": boolean,"group_id": string,"locale": string,"notification_id": string,"telegram_chat_id": number,"type": string,"user_id": string
             }[]
                            },
 "claim_invites_to_send":
@@ -624,6 +638,11 @@ isOneToOne: true
                            },
 "take_ai_slot":
 { Args: { "p_kind": string }; Returns: boolean
+                           },
+"telegram_user":
+{ Args: { "p_telegram_id": string }; Returns: {
+              "display_name": string,"locale": string,"user_id": string
+            }[]
                            },
 "update_group":
 { Args: { "p_budget": number,"p_currency": string,"p_description"?: string,"p_draw_at": string,"p_exchange_date": string,"p_group_id": string,"p_name": string }; Returns: undefined

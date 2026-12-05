@@ -3,8 +3,12 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // A Telegram Mini App (planned) will need to relax frame-ancestors for telegram.org.
-  { key: "X-Frame-Options", value: "DENY" },
+  // No framing except by Telegram Web, which shows the Mini App in an iframe
+  // (phones and Telegram Desktop open it in their own web view).
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'self' https://web.telegram.org https://webk.telegram.org https://webz.telegram.org",
+  },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
 ];

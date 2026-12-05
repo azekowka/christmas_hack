@@ -3,6 +3,8 @@ import nodemailer, { type Transporter } from "nodemailer";
 import { getDictionary, type Locale } from "@/i18n";
 import { serverEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendTelegramNotification } from "@/lib/telegram/bot";
+import { forgetChatById } from "@/lib/telegram/chats";
 import { describeNotification } from "./content";
 
 const escapeHtml = (s: string) =>
@@ -89,7 +91,7 @@ function getTransporter() {
 }
 
 /**
- * Sends pending notification e-mails. Notifications are queued by database
+ * Sends pending notifications by e-mail and to the Telegram bot chat. Notifications are queued by database
  * functions (email_pending = true); this claims a batch atomically, so
  * concurrent runs never send the same e-mail twice.
  *
@@ -111,7 +113,9 @@ export async function processEmailQueue(limit = 50): Promise<{ sent: number; ski
   let skipped = 0;
 
   for (const row of batch ?? []) {
-    if (!mailer || !smtp || !row.email || !row.email_notifications) {
+    const byEmail = Boolean(mailer && smtp && row.email && row.email_notifications);
+    const byTelegram = row.telegram_chat_id !== null && serverEnv.telegram() !== null;
+    if (!byEmail && !byTelegram) {
       skipped++;
       continue;
     }
@@ -122,22 +126,35 @@ export async function processEmailQueue(limit = 50): Promise<{ sent: number; ski
       data: row.data,
     });
     const url = `${siteUrl}${href}`;
-    try {
-      await mailer.sendMail({
-        from: smtp.from,
-        to: row.email,
-        subject: `🎅 ${text}`,
-        text: `${text}\n\n${t.notifications.emailOpen}: ${url}\n\n—\n${t.notifications.emailFooter}`,
-        html: emailHtml({ text, cta: t.notifications.emailOpen, url, footer: t.notifications.emailFooter }),
-      });
-      await admin
-        .from("notifications")
-        .update({ emailed_at: new Date().toISOString() })
-        .eq("id", row.notification_id);
-      sent++;
-    } catch (e) {
-      console.error("[email] send failed", (e as Error).message);
+    let delivered = false;
+
+    if (byEmail && mailer && smtp && row.email) {
+      try {
+        await mailer.sendMail({
+          from: smtp.from,
+          to: row.email,
+          subject: `🎅 ${text}`,
+          text: `${text}\n\n${t.notifications.emailOpen}: ${url}\n\n—\n${t.notifications.emailFooter}`,
+          html: emailHtml({ text, cta: t.notifications.emailOpen, url, footer: t.notifications.emailFooter }),
+        });
+        await admin.from("notifications").update({ emailed_at: new Date().toISOString() }).eq("id", row.notification_id);
+        delivered = true;
+      } catch (e) {
+        console.error("[email] send failed", (e as Error).message);
+      }
     }
+
+    if (byTelegram && row.telegram_chat_id !== null) {
+      // the button opens the Mini App at the same page the e-mail links to
+      const result = await sendTelegramNotification(row.telegram_chat_id, { text, cta: t.notifications.emailOpen, path: href });
+      if (result === "sent") {
+        await admin.from("notifications").update({ telegram_sent_at: new Date().toISOString() }).eq("id", row.notification_id);
+        delivered = true;
+      } else if (result === "unreachable") {
+        await forgetChatById(row.telegram_chat_id);
+      }
+    }
+    if (delivered) sent++;
   }
   return { sent, skipped };
 }
