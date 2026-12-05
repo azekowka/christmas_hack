@@ -1,25 +1,33 @@
-import { Trash2 } from "lucide-react";
+import { ChevronLeft, Heart, Lock, PackageCheck, Plus, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
 import { Alert, Card, CardTitle, LinkButton, PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
-import { getT } from "@/i18n/server";
+import { giftsExtra } from "@/i18n/extra/gifts";
+import { getI18n } from "@/i18n/server";
 import { getGroupContext } from "@/lib/groups";
 import { deleteWishlistItem } from "../../actions";
 import { WishlistItems } from "../wishlist-view";
 import { DeliveryForm } from "../exchange-forms";
 import { AddItemForm, WishlistInfoForm } from "./forms";
+import { LetterSheet, Postmark } from "./letter";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT()).wishlist.title };
+  return { title: (await getI18n()).t.wishlist.title };
+}
+
+function stampDate(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}.${m}.${y.slice(2)}`;
 }
 
 export default async function WishlistPage({ params, searchParams }: PageProps<"/groups/[id]/wishlist">) {
   const { id } = await params;
   const { welcome } = await searchParams;
-  const t = await getT();
-  const { group, user, supabase } = await getGroupContext(id);
+  const { t, locale } = await getI18n();
+  const x = giftsExtra[locale];
+  const { group, user, profile, supabase } = await getGroupContext(id);
 
   const [{ data: items }, { data: info }, { data: delivery }, { data: swipes }] = await Promise.all([
     supabase
@@ -34,21 +42,35 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
   ]);
   const seen = swipes?.length ?? 0;
   const likes = (swipes ?? []).filter((s) => s.verdict !== "dislike").length;
+  const mark = <Postmark top={x.postmark} date={stampDate(group.draw_at)} bottom={group.name} />;
 
   return (
-    <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {group.name}
+    <div className="space-y-5">
+      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 text-sm font-bold text-pine-900 hover:underline">
+        <ChevronLeft className="size-4" aria-hidden />
+        {group.name}
       </Link>
-      <PageTitle subtitle={`🔒 ${t.wishlist.subtitle}`}>{t.wishlist.title}</PageTitle>
+      <PageTitle
+        subtitle={
+          <span className="inline-flex items-start gap-2">
+            <Lock className="mt-1 size-4 shrink-0" aria-hidden />
+            {t.wishlist.subtitle}
+          </span>
+        }
+      >
+        {t.wishlist.title}
+      </PageTitle>
       {welcome ? <Alert tone="success">{fmt(t.wishlist.welcome, { name: group.name })}</Alert> : null}
 
-      <Card>
-        <CardTitle icon="💘">{t.gifts.entryTitle}</CardTitle>
-        <p className="mb-3 text-sm text-muted">
+      <section className="mat sw-entry lay rounded-lg p-5 shadow-[0_4px_0_#0e4f38,0_9px_10px_-4px_rgb(60_35_10/0.45)]">
+        <h2 className="flex items-center gap-2 font-display text-xl leading-tight font-black">
+          <Heart className="size-5 text-tang" aria-hidden />
+          {t.gifts.entryTitle}
+        </h2>
+        <p className="mt-1 mb-4 text-sm text-card/90">
           {seen > 0 ? fmt(t.gifts.entryStats, { seen, likes }) : t.gifts.entryText}
         </p>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <LinkButton href={`/groups/${id}/swipe`} variant={seen > 0 ? "secondary" : "primary"}>
             {t.gifts.entryCta}
           </LinkButton>
@@ -58,40 +80,43 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
             </LinkButton>
           ) : null}
         </div>
-      </Card>
+      </section>
 
-      <Card>
-        <CardTitle icon="🎁">{t.wishlist.items}</CardTitle>
-        {(items ?? []).length === 0 ? (
-          <p className="mb-4 text-sm text-muted">{t.wishlist.itemsEmpty}</p>
-        ) : (
-          <div className="mb-4">
-            <WishlistItems
-              items={items ?? []}
-              linkLabel={t.wishlist.link}
-              action={(item) => (
-                <ActionButton
-                  action={deleteWishlistItem.bind(null, id, item.id)}
-                  variant="ghost"
-                  size="sm"
-                  className="!px-2"
-                >
-                  <Trash2 className="size-4" aria-label={t.wishlist.deleteItem} />
-                </ActionButton>
-              )}
-            />
-          </div>
-        )}
+      <LetterSheet postmark={mark} className="lay [--d:80ms]">
+        <p>{x.letterGreeting}</p>
+        <p>{(items ?? []).length === 0 ? t.wishlist.itemsEmpty : x.letterIntro}</p>
+        {(items ?? []).length > 0 ? (
+          <WishlistItems
+            items={items ?? []}
+            linkLabel={t.wishlist.link}
+            action={(item) => (
+              <ActionButton
+                action={deleteWishlistItem.bind(null, id, item.id)}
+                variant="ghost"
+                size="sm"
+                className="!px-2"
+              >
+                <Trash2 className="size-4" aria-label={t.wishlist.deleteItem} />
+              </ActionButton>
+            )}
+          />
+        ) : null}
+        <p className="wl-sig">{profile.display_name}</p>
+      </LetterSheet>
+
+      <Card className="lay [--d:120ms]">
+        <CardTitle icon={<Plus />}>{x.addWish}</CardTitle>
         <AddItemForm groupId={id} />
       </Card>
 
-      <Card>
-        <CardTitle icon="🧦">{t.wishlist.about}</CardTitle>
-        <WishlistInfoForm groupId={id} defaults={info ?? { interests: null, sizes: null, dont_gift: null }} />
-      </Card>
+      <WishlistInfoForm
+        groupId={id}
+        defaults={info ?? { interests: null, sizes: null, dont_gift: null }}
+        signature={profile.display_name}
+      />
 
       <Card id="delivery" className="scroll-mt-20">
-        <CardTitle icon="📦">{t.group.deliveryTitle}</CardTitle>
+        <CardTitle icon={<PackageCheck />}>{t.group.deliveryTitle}</CardTitle>
         <p className="mb-3 text-sm text-muted">{t.group.deliveryText}</p>
         <DeliveryForm groupId={id} defaults={delivery ?? { method: "in_person", details: null }} />
       </Card>

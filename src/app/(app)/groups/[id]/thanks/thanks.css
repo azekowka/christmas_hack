@@ -1,0 +1,36 @@
+/* Thanks = a postcard (prefix th-). */
+.th-card {
+  position: relative;
+  padding: 22px 18px 20px;
+  background: var(--color-paper);
+  border: 8px solid transparent;
+  border-image: repeating-linear-gradient(135deg, #d6332a 0 14px, #fffdf8 14px 28px, #14694a 28px 42px, #fffdf8 42px 56px) 8;
+  filter: drop-shadow(0 5px 6px rgb(60 35 10 / 0.4));
+  transform: rotate(-0.5deg);
+}
+.th-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.th-to { font: 600 28px / 1.05 var(--font-hand); color: var(--color-ink); overflow-wrap: anywhere; }
+.th-stamp {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 86px;
+  padding: 9px;
+  background: #fffdf8 var(--w) 0 0 / 40px;
+  background-clip: content-box;
+  box-shadow: 0 0 0 9px #fffdf8, 0 2px 4px 9px rgb(60 35 10 / 0.25);
+  transform: rotate(3deg);
+  margin: 9px 9px 0 0;
+}
+.th-stamp::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border: 5px dotted var(--color-paper);
+  pointer-events: none;
+}
+.th-stamp .gi { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3)); }
+.th-lines { margin: 14px 0 18px; border-top: 1.5px dashed rgb(35 23 14 / 0.35); }
+.th-lines i { display: block; height: 30px; border-bottom: 1.5px dashed rgb(35 23 14 / 0.25); }

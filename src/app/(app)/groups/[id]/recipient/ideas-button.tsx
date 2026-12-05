@@ -16,7 +16,7 @@ export function IdeasButton({ groupId, hasIdeas }: { groupId: string; hasIdeas: 
     <div className="space-y-2">
       <Button
         type="button"
-        variant={hasIdeas ? "secondary" : "primary"}
+        variant={hasIdeas ? "secondary" : "gold"}
         className="w-full"
         disabled={pending}
         onClick={() => {

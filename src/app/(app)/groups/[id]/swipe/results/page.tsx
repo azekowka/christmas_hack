@@ -1,8 +1,10 @@
-import { Star, Trash2 } from "lucide-react";
+import { ChartBar, ChevronLeft, Gift, Lock, PenLine, Star, Trash2, X } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
-import { Badge, Card, CardTitle, EmptyState, LinkButton, PageTitle, ProgressBar } from "@/components/ui";
+import { Badge, Card, CardTitle, EmptyState, Label9, LinkButton, PageTitle, ProgressBar } from "@/components/ui";
+import { giftsExtra } from "@/i18n/extra/gifts";
 import { getI18n, getT } from "@/i18n/server";
 import { isAiEnabled } from "@/lib/ai/claude";
 import { formatMoney } from "@/lib/format";
@@ -11,6 +13,7 @@ import { categoryWeights, isGiftCategory, rankLikes } from "@/lib/gifts/deck";
 import { loadSwipes } from "@/lib/gifts/profile";
 import type { GiftCategory } from "@/lib/gifts/types";
 import { addSwipeToWishlist, resetSwipes, undoSwipe } from "../../../gift-actions";
+import { GiftSwatch } from "../gift-art";
 import { SummaryForm } from "./summary-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SwipeResultsPage({ params }: PageProps<"/groups/[id]/swipe/results">) {
   const { id } = await params;
   const { t, locale } = await getI18n();
+  const x = giftsExtra[locale];
   const { group, user, supabase } = await getGroupContext(id);
   const [swipes, { data: items }, { data: info }] = await Promise.all([
     loadSwipes(supabase, id, user.id),
@@ -38,15 +42,25 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
   const money = (n: number) => formatMoney(n, group.currency, locale);
 
   return (
-    <div className="space-y-4">
-      <Link href={`/groups/${id}/swipe`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {t.gifts.backToDeck}
+    <div className="space-y-5">
+      <Link href={`/groups/${id}/swipe`} className="inline-flex items-center gap-1 text-sm font-bold text-pine-900 hover:underline">
+        <ChevronLeft className="size-4" aria-hidden />
+        {t.gifts.backToDeck}
       </Link>
-      <PageTitle subtitle={`🔒 ${t.gifts.resultsSubtitle}`}>{t.gifts.resultsTitle}</PageTitle>
+      <PageTitle
+        subtitle={
+          <span className="inline-flex items-start gap-2">
+            <Lock className="mt-1 size-4 shrink-0" aria-hidden />
+            {t.gifts.resultsSubtitle}
+          </span>
+        }
+      >
+        {t.gifts.resultsTitle}
+      </PageTitle>
 
       {swipes.length === 0 ? (
-        <Card>
-          <EmptyState icon="🎁" title={t.gifts.likedEmpty}>
+        <Card className="lay">
+          <EmptyState icon={<Gift />} title={t.gifts.likedEmpty}>
             <LinkButton href={`/groups/${id}/swipe`} variant="primary">
               {t.gifts.entryCta}
             </LinkButton>
@@ -54,20 +68,24 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
         </Card>
       ) : (
         <>
-          <Card>
-            <CardTitle icon="✍️">{t.gifts.summaryTitle}</CardTitle>
-            <p className="mb-3 text-sm text-muted">{t.gifts.summaryText}</p>
+          <section className="sw-note lay">
+            <span aria-hidden className="tape" style={{ top: -9, left: "calc(50% - 32px)", "--r": "-3deg" } as CSSProperties} />
+            <h2 className="mb-1 flex items-center gap-2 font-display text-xl leading-tight font-black text-pine-950">
+              <PenLine className="size-5 text-berry-500" aria-hidden />
+              {t.gifts.summaryTitle}
+            </h2>
+            <p className="mb-3 text-sm text-pine-800">{t.gifts.summaryText}</p>
             <SummaryForm
               groupId={id}
               defaultValue={info?.swipe_summary ?? ""}
               aiEnabled={isAiEnabled()}
               canDraft={liked.length >= 3}
             />
-          </Card>
+          </section>
 
           {categories.length > 0 ? (
-            <Card>
-              <CardTitle icon="📊">{t.gifts.categoriesTitle}</CardTitle>
+            <Card className="lay [--d:80ms]">
+              <CardTitle icon={<ChartBar />}>{t.gifts.categoriesTitle}</CardTitle>
               <div className="space-y-3">
                 {categories.map(([category, weight]) => (
                   <ProgressBar
@@ -82,74 +100,89 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
             </Card>
           ) : null}
 
-          <Card>
-            <CardTitle icon="💚" action={<Badge tone="gray">{liked.length}</Badge>}>
-              {t.gifts.likedTitle}
-            </CardTitle>
-            {liked.length === 0 ? (
-              <p className="text-sm text-muted">{t.gifts.likedEmpty}</p>
-            ) : (
-              <ul className="divide-y divide-pine-900/5">
-                {liked.map((s) => {
-                  const added = inWishlist.has(s.title.trim().toLowerCase());
-                  return (
-                    <li key={s.card_key} className="flex items-center gap-3 py-3">
-                      <span className="text-3xl" aria-hidden>
-                        {s.emoji ?? "🎁"}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 font-bold text-pine-900">
-                          {s.verdict === "superlike" ? (
-                            <Star className="mr-1 inline size-4 -translate-y-px fill-gold-400 text-gold-500" aria-label={t.gifts.superlike} />
-                          ) : null}
+          <div className="paper-shadow sw-receipt lay [--d:160ms]">
+            <div className="zigb bg-paper pb-1.5">
+              <div className="sw-receipt-in">
+                <div className="sw-receipt-head">
+                  <Label9>
+                    {t.brand} · {group.name}
+                  </Label9>
+                  <h2 className="mt-1.5">{t.gifts.likedTitle}</h2>
+                </div>
+
+                {liked.length === 0 ? (
+                  <p className="py-4 text-sm text-muted">{t.gifts.likedEmpty}</p>
+                ) : (
+                  <ul>
+                    {liked.map((s) => {
+                      const added = inWishlist.has(s.title.trim().toLowerCase());
+                      return (
+                        <li key={s.card_key} className="sw-line">
+                          <GiftSwatch seed={s.card_key} category={s.category} size={46} />
+                          <div className="sw-line-main">
+                            <p className="sw-line-title">
+                              {s.verdict === "superlike" ? (
+                                <span className="sw-star" role="img" aria-label={t.gifts.superlike}>
+                                  <Star aria-hidden />
+                                </span>
+                              ) : null}
+                              {s.title}
+                            </p>
+                            <p className="sw-line-price">
+                              {money(s.price_min)} – {money(s.price_max)}
+                            </p>
+                          </div>
+                          <div className="sw-line-acts">
+                            {added ? (
+                              <Badge tone="pine">{t.gifts.inWishlist}</Badge>
+                            ) : (
+                              <ActionButton
+                                action={addSwipeToWishlist.bind(null, id, s.card_key)}
+                                variant="secondary"
+                                size="sm"
+                              >
+                                {t.gifts.addToWishlist}
+                              </ActionButton>
+                            )}
+                            <ActionButton
+                              action={undoSwipe.bind(null, id, s.card_key)}
+                              variant="ghost"
+                              size="sm"
+                              className="!px-2"
+                            >
+                              <Trash2 className="size-4" aria-hidden />
+                              <span className="sr-only">{t.gifts.remove}</span>
+                            </ActionButton>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <p className="sw-receipt-total">
+                  <span>{x.receiptTotal}</span>
+                  <span className="tabular-nums">{liked.length}</span>
+                </p>
+
+                {disliked.length > 0 ? (
+                  <div className="mt-5 border-t-2 border-dashed border-pine-950/35 pt-4">
+                    <Label9 className="mb-2.5 block">{t.gifts.dislikedTitle}</Label9>
+                    <ul className="sw-nope">
+                      {disliked.map((s) => (
+                        <li key={s.card_key}>
+                          <X aria-hidden />
                           {s.title}
-                        </p>
-                        <p className="text-sm tabular-nums text-muted">
-                          {money(s.price_min)} – {money(s.price_max)}
-                        </p>
-                      </div>
-                      {added ? (
-                        <Badge tone="pine">{t.gifts.inWishlist}</Badge>
-                      ) : (
-                        <ActionButton
-                          action={addSwipeToWishlist.bind(null, id, s.card_key)}
-                          variant="secondary"
-                          size="sm"
-                        >
-                          {t.gifts.addToWishlist}
-                        </ActionButton>
-                      )}
-                      <ActionButton
-                        action={undoSwipe.bind(null, id, s.card_key)}
-                        variant="ghost"
-                        size="sm"
-                        className="!px-2"
-                      >
-                        <Trash2 className="size-4" aria-hidden />
-                        <span className="sr-only">{t.gifts.remove}</span>
-                      </ActionButton>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </Card>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
 
-          {disliked.length > 0 ? (
-            <Card>
-              <CardTitle icon="🙅">{t.gifts.dislikedTitle}</CardTitle>
-              <ul className="flex flex-wrap gap-2">
-                {disliked.map((s) => (
-                  <li key={s.card_key} className="rounded-full bg-pine-50 px-3 py-1 text-sm text-pine-800">
-                    {s.emoji ? <span aria-hidden>{s.emoji} </span> : null}
-                    {s.title}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          ) : null}
-
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-3 pt-1 sm:grid-cols-2">
             <LinkButton href={`/groups/${id}/swipe`} variant="primary">
               {t.gifts.backToDeck}
             </LinkButton>
