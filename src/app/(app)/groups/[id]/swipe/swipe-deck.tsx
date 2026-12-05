@@ -1,14 +1,17 @@
 "use client";
 
 import clsx from "clsx";
-import { Heart, Loader2, Star, Undo2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
-import { Alert, Badge, Button, LinkButton } from "@/components/ui";
+import { Gift, Heart, Loader2, Star, Undo2, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { Alert, Badge, Button, EmptyState, Label9, LinkButton, Sticker } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { useT } from "@/i18n/client";
+import { giftsExtra } from "@/i18n/extra/gifts";
 import { mergeAiCards, reorderQueue, VERDICT_WEIGHT } from "@/lib/gifts/deck";
 import type { GiftCard, GiftCategory, SwipeVerdict } from "@/lib/gifts/types";
 import { recordSwipe, undoSwipe } from "../../gift-actions";
+import { CategoryIcon, giftArtStyle } from "./gift-art";
+import "./swipe.css";
 
 type AiCardsResponse = { ok: true; data: GiftCard[] } | { ok: false; error: string };
 
@@ -33,7 +36,8 @@ type Props = {
 };
 
 export function SwipeDeck(props: Props) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const x = giftsExtra[locale];
   const { groupId, aiEnabled } = props;
 
   const [queue, setQueue] = useState(() =>
@@ -46,6 +50,8 @@ export function SwipeDeck(props: Props) {
   const [likes, setLikes] = useState(props.initialLikes);
   const [exit, setExit] = useState<Direction | null>(null);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
+  /** The key of the card that has finished swinging in (a new top card swings in on its twine). */
+  const [settled, setSettled] = useState<string | null>(null);
   const [ai, setAi] = useState<{ status: "idle" | "loading" | "added" | "error"; message?: string }>({
     status: "idle",
   });
@@ -109,6 +115,7 @@ export function SwipeDeck(props: Props) {
       if (!card || busy.current) return;
       busy.current = true;
       setError(null);
+      setSettled(card.key);
       setExit(DIRECTION[verdict]);
 
       recordSwipe(groupId, card, verdict)
@@ -188,6 +195,7 @@ export function SwipeDeck(props: Props) {
     if (busy.current || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    if (queueRef.current[0]) setSettled(queueRef.current[0].key);
     setDrag({ x: 0, y: 0, active: true });
   }
 
@@ -206,38 +214,46 @@ export function SwipeDeck(props: Props) {
   }
 
   const top = queue[0];
-  const next = queue[1];
+  const behind = queue.slice(1, 3);
 
+  // The tag hangs on its twine: it swings about the eyelet, so the body lags behind the finger.
   const transform = exit
     ? {
-        right: "translate(140%, -4%) rotate(18deg)",
-        left: "translate(-140%, -4%) rotate(-18deg)",
-        up: "translate(0, -130%) rotate(0deg)",
+        right: "translate(125%, 6%) rotate(30deg)",
+        left: "translate(-125%, 6%) rotate(-30deg)",
+        up: "translate(0, -135%) rotate(-5deg)",
       }[exit]
-    : `translate(${drag.x}px, ${Math.min(drag.y, 60)}px) rotate(${drag.x / 18}deg)`;
+    : `translate(${drag.x * 0.55}px, ${Math.min(drag.y, 60) * 0.3}px) rotate(${drag.x * 0.09}deg)`;
 
-  const likeLevel = exit === "right" ? 1 : Math.max(0, Math.min(1, drag.x / SWIPE_X));
-  const nopeLevel = exit === "left" ? 1 : Math.max(0, Math.min(1, -drag.x / SWIPE_X));
-  const superLevel = exit === "up" ? 1 : Math.max(0, Math.min(1, -drag.y / SWIPE_Y)) * (Math.abs(drag.x) < SWIPE_X ? 1 : 0);
+  const likeLevel = exit === "right" ? 1 : Math.max(0, Math.min(1, drag.x / (SWIPE_X * 0.65)));
+  const nopeLevel = exit === "left" ? 1 : Math.max(0, Math.min(1, -drag.x / (SWIPE_X * 0.65)));
+  const superLevel =
+    exit === "up" ? 1 : Math.max(0, Math.min(1, -drag.y / (SWIPE_Y * 0.7))) * (Math.abs(drag.x) < SWIPE_X * 0.7 ? 1 : 0);
 
   return (
-    <div className="space-y-4">
-      {!aiEnabled ? <p className="text-sm text-muted">{t.gifts.aiOff}</p> : null}
-      {error ? <Alert tone="error">{error}</Alert> : null}
+    <div className="mat sw-mat">
+      {!aiEnabled ? <p className="sw-note-line">{t.gifts.aiOff}</p> : null}
+      {error ? (
+        <Alert tone="error" className="mt-3">
+          {error}
+        </Alert>
+      ) : null}
 
       {top ? (
-        <div className="relative mx-auto h-[22rem] w-full max-w-sm select-none sm:h-[25.5rem]">
-          {next ? (
-            <div aria-hidden className="absolute inset-0 translate-y-3 scale-[0.95] opacity-70">
-              <CardFace card={next} aiLabel={t.gifts.aiBadge} categoryLabel={t.gifts.categories[next.category]} />
+        <div className="sw-deck">
+          <span aria-hidden className="twine" />
+          {[...behind].reverse().map((card, i) => (
+            <div key={card.key} aria-hidden data-k={behind.length - i} className="sw-card">
+              <Tag card={card} aiLabel={t.gifts.aiBadge} categoryLabel={t.gifts.categories[card.category]} />
             </div>
-          ) : null}
+          ))}
           <div
             key={top.key}
             role="group"
             aria-roledescription="card"
             aria-label={top.title}
-            className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+            data-k="0"
+            className={clsx("sw-card", settled !== top.key && "sw-settle")}
             style={{
               transform,
               opacity: exit ? 0 : 1,
@@ -248,26 +264,23 @@ export function SwipeDeck(props: Props) {
             onPointerUp={onPointerEnd}
             onPointerCancel={onPointerEnd}
           >
-            <CardFace card={top} aiLabel={t.gifts.aiBadge} categoryLabel={t.gifts.categories[top.category]} />
-            <Stamp level={likeLevel} className="top-6 left-5 -rotate-12 text-pine-700 ring-pine-600">
+            <Tag card={top} aiLabel={t.gifts.aiBadge} categoryLabel={t.gifts.categories[top.category]} />
+            <Mark level={likeLevel} kind="like">
               {t.gifts.like}
-            </Stamp>
-            <Stamp level={nopeLevel} className="top-6 right-5 rotate-12 text-berry-600 ring-berry-500">
+            </Mark>
+            <Mark level={nopeLevel} kind="nope">
               {t.gifts.dislike}
-            </Stamp>
-            <Stamp level={superLevel} className="bottom-28 left-1/2 -translate-x-1/2 text-gold-500 ring-gold-400">
+            </Mark>
+            <Mark level={superLevel} kind="sup">
               {t.gifts.superlike}
-            </Stamp>
+            </Mark>
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-sm rounded-2xl bg-snow p-6 text-center shadow-(--shadow-card) ring-1 ring-pine-900/5">
-          <p className="text-4xl" aria-hidden>
-            🎄
-          </p>
-          <p className="mt-2 text-lg font-extrabold text-pine-900">{t.gifts.deckEmpty}</p>
-          <p className="mt-1 text-sm text-muted">{t.gifts.deckEmptyText}</p>
-          <div className="mt-4 grid gap-2">
+        <div className="sw-empty">
+          <span aria-hidden className="tape" style={{ top: -9, left: "calc(50% - 32px)", "--r": "-3deg" } as CSSProperties} />
+          <EmptyState icon={<Gift />} title={t.gifts.deckEmpty} text={t.gifts.deckEmptyText} />
+          <div className="mt-2 grid gap-2">
             {aiEnabled ? (
               <Button
                 type="button"
@@ -290,24 +303,57 @@ export function SwipeDeck(props: Props) {
       )}
 
       {top ? (
-        <div className="mx-auto flex max-w-sm items-start justify-center gap-4">
-          <RoundButton label={t.gifts.undo} onClick={undo} disabled={history.length === 0} size="sm">
-            <Undo2 className="size-5" />
-          </RoundButton>
-          <RoundButton label={t.gifts.dislike} onClick={() => swipe("dislike")} tone="berry">
-            <X className="size-7" strokeWidth={2.5} />
-          </RoundButton>
-          <RoundButton label={t.gifts.superlike} onClick={() => swipe("superlike")} tone="gold">
-            <Star className="size-6" strokeWidth={2.5} />
-          </RoundButton>
-          <RoundButton label={t.gifts.like} onClick={() => swipe("like")} tone="pine">
-            <Heart className="size-7" strokeWidth={2.5} />
-          </RoundButton>
+        <div className="sw-keys">
+          <Key label={t.gifts.undo}>
+            <button
+              type="button"
+              onClick={undo}
+              disabled={history.length === 0}
+              aria-label={t.gifts.undo}
+              className="sticker sw-stk sw-stk-un"
+              style={{ "--c": "var(--color-card)", "--r": "-4deg" } as CSSProperties}
+            >
+              <Undo2 />
+            </button>
+          </Key>
+          <Key label={t.gifts.dislike}>
+            <button
+              type="button"
+              onClick={() => swipe("dislike")}
+              aria-label={t.gifts.dislike}
+              className="sticker sw-stk"
+              style={{ "--c": "var(--color-berry-500)", "--r": "-6deg" } as CSSProperties}
+            >
+              <X />
+            </button>
+          </Key>
+          <Key label={t.gifts.superlike}>
+            <button
+              type="button"
+              onClick={() => swipe("superlike")}
+              aria-label={t.gifts.superlike}
+              className="sticker sw-stk sw-stk-sup"
+              style={{ "--c": "var(--color-tang)", "--r": "5deg" } as CSSProperties}
+            >
+              <Star />
+            </button>
+          </Key>
+          <Key label={t.gifts.like}>
+            <button
+              type="button"
+              onClick={() => swipe("like")}
+              aria-label={t.gifts.like}
+              className="sticker sw-stk"
+              style={{ "--c": "#1f8a63", "--r": "-3deg" } as CSSProperties}
+            >
+              <Heart />
+            </button>
+          </Key>
         </div>
       ) : null}
 
-      <div className="mx-auto max-w-sm space-y-3">
-        <p className="min-h-5 text-center text-sm text-muted" aria-live="polite">
+      <div className="mx-auto mt-4 max-w-[19.5rem] space-y-3">
+        <p className="sw-note-line min-h-5 text-center" aria-live="polite">
           {ai.status === "loading" ? (
             <span className="inline-flex items-center gap-1.5">
               <Loader2 className="size-4 animate-spin" />
@@ -320,103 +366,70 @@ export function SwipeDeck(props: Props) {
           ) : null}
         </p>
         {ai.status === "error" && ai.message ? <Alert tone="warning">{ai.message}</Alert> : null}
-        {top ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/70 px-4 py-3 ring-1 ring-pine-900/5">
-            <span className="text-sm tabular-nums text-pine-800">
-              {fmt(t.gifts.stats, { seen, likes })}
+      </div>
+
+      {top ? (
+        <div className="sw-foot">
+          <span className="sr-only">{fmt(t.gifts.stats, { seen, likes })}</span>
+          <Sticker color="var(--color-card)" rotate={-6} className="sw-count">
+            <span aria-hidden>
+              <b>{seen}</b>
+              <small>{x.seen}</small>
             </span>
-            <LinkButton href={`/groups/${groupId}/swipe/results`} variant="secondary" size="sm">
-              {t.gifts.seeResults}
-            </LinkButton>
-          </div>
+          </Sticker>
+          <LinkButton href={`/groups/${groupId}/swipe/results`} variant="secondary" size="sm">
+            {t.gifts.seeResults}
+          </LinkButton>
+          <Sticker color="var(--color-tang)" rotate={5} className="sw-count">
+            <span aria-hidden>
+              <b>{likes}</b>
+              <small>{x.liked}</small>
+            </span>
+          </Sticker>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** A gift tag without a photo: wrapping paper, a category icon on a plate, then the text. */
+function Tag({ card, aiLabel, categoryLabel }: { card: GiftCard; aiLabel: string; categoryLabel: string }) {
+  return (
+    <div className="tag sw-tag">
+      <div className="sw-art" style={giftArtStyle(card.key, card.category)}>
+        <span className="sw-plate">
+          <CategoryIcon category={card.category} />
+        </span>
+        {card.source === "ai" ? (
+          <span className="sw-ai">
+            <Badge tone="gold">{aiLabel}</Badge>
+          </span>
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function CardFace({
-  card,
-  aiLabel,
-  categoryLabel,
-}: {
-  card: GiftCard;
-  aiLabel: string;
-  categoryLabel: string;
-}) {
-  return (
-    <div className="flex h-full flex-col overflow-hidden rounded-3xl bg-snow shadow-(--shadow-card) ring-1 ring-pine-900/10">
-      <div className="relative flex flex-1 items-center justify-center bg-frost">
-        <span className="text-[5.5rem] leading-none drop-shadow-sm sm:text-[6.5rem]" aria-hidden>
-          {card.emoji || "🎁"}
-        </span>
-        <div className="absolute top-3 left-3 flex gap-1.5">
-          <Badge tone="gray">{categoryLabel}</Badge>
-          {card.source === "ai" ? <Badge tone="gold">{aiLabel}</Badge> : null}
-        </div>
-      </div>
-      <div className="space-y-1.5 p-5">
-        <p className="text-xl leading-tight font-extrabold text-pine-900">{card.title}</p>
-        {card.description ? <p className="text-sm leading-snug text-muted">{card.description}</p> : null}
-        <p className="pt-1 text-base font-bold tabular-nums text-pine-800">
-          {card.priceLabel ?? `${card.priceMin} – ${card.priceMax}`}
-        </p>
+      <div className="sw-tx">
+        <Label9 className="sw-cat">{categoryLabel}</Label9>
+        <p className="sw-title">{card.title}</p>
+        {card.description ? <p className="sw-desc">{card.description}</p> : null}
+        <p className="sw-price">{card.priceLabel ?? `${card.priceMin} – ${card.priceMax}`}</p>
       </div>
     </div>
   );
 }
 
-function Stamp({ level, className, children }: { level: number; className: string; children: string }) {
+/** The sticker that is pressed onto the tag while you drag it. */
+function Mark({ level, kind, children }: { level: number; kind: "like" | "nope" | "sup"; children: string }) {
   return (
-    <span
-      aria-hidden
-      className={clsx(
-        "pointer-events-none absolute rounded-lg bg-snow/90 px-3 py-1 text-lg font-extrabold tracking-wide uppercase ring-4",
-        className,
-      )}
-      style={{ opacity: level }}
-    >
+    <span aria-hidden className={`sw-mark ${kind}`} style={{ opacity: level }}>
       {children}
     </span>
   );
 }
 
-function RoundButton({
-  label,
-  onClick,
-  disabled,
-  tone = "gray",
-  size = "lg",
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  disabled?: boolean;
-  tone?: "gray" | "berry" | "gold" | "pine";
-  size?: "sm" | "lg";
-  children: ReactNode;
-}) {
+function Key({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex w-16 flex-col items-center gap-1">
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        aria-label={label}
-        className={clsx(
-          "pressable inline-flex items-center justify-center rounded-full bg-white shadow-sm ring-1 disabled:opacity-40",
-          size === "lg" ? "size-16" : "mt-2 size-12",
-          {
-            gray: "text-pine-700 ring-pine-900/10 hover:bg-pine-50",
-            berry: "text-berry-600 ring-berry-500/30 hover:bg-berry-50",
-            gold: "text-gold-500 ring-gold-400/50 hover:bg-gold-100",
-            pine: "text-pine-700 ring-pine-600/30 hover:bg-pine-50",
-          }[tone],
-        )}
-      >
-        {children}
-      </button>
-      <span className="text-center text-xs leading-tight font-semibold text-pine-800">{label}</span>
+    <div className="sw-key">
+      {children}
+      <span aria-hidden>{label}</span>
     </div>
   );
 }

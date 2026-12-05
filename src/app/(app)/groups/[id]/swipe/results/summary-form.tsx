@@ -6,6 +6,7 @@ import { ActionForm, PendingSubmit } from "@/components/action-form";
 import { Alert, Button, Textarea } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { draftSummary, saveSummary } from "../../../gift-actions";
+import "../swipe.css";
 
 export function SummaryForm({
   groupId,
@@ -47,10 +48,11 @@ export function SummaryForm({
         placeholder={t.gifts.summaryPlaceholder}
         aria-label={t.gifts.summaryTitle}
         disabled={drafting}
+        className="sw-note-area"
       />
       {note ? <Alert tone={note.tone}>{note.text}</Alert> : null}
-      {aiEnabled && !canDraft ? <p className="text-sm text-muted">{t.gifts.summaryNeedSwipes}</p> : null}
-      <div className="grid gap-2 sm:grid-cols-2">
+      {aiEnabled && !canDraft ? <p className="text-sm text-pine-800">{t.gifts.summaryNeedSwipes}</p> : null}
+      <div className="grid gap-3 pt-1 sm:grid-cols-2">
         {aiEnabled ? (
           <Button type="button" variant="secondary" onClick={draft} disabled={drafting || !canDraft}>
             {drafting ? <Loader2 className="size-4 animate-spin" /> : null}

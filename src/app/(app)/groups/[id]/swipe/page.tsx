@@ -1,3 +1,4 @@
+import { ChevronLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageTitle } from "@/components/ui";
@@ -31,8 +32,9 @@ export default async function SwipePage({ params }: PageProps<"/groups/[id]/swip
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {group.name}
+      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 text-sm font-bold text-pine-900 hover:underline">
+        <ChevronLeft className="size-4" aria-hidden />
+        {group.name}
       </Link>
       <PageTitle subtitle={fmt(t.gifts.swipeSubtitle, { budget: formatMoney(group.budget, group.currency, locale) })}>
         {t.gifts.swipeTitle}

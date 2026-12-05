@@ -1,14 +1,16 @@
 "use client";
 
-import { Plus, Sparkles } from "lucide-react";
-import { useState, useTransition } from "react";
+import { Ban, Plus, Sparkles } from "lucide-react";
+import { useState, useTransition, type ReactNode } from "react";
 import { ActionForm, PendingSubmit } from "@/components/action-form";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import { fmt } from "@/i18n";
+import { giftsExtra } from "@/i18n/extra/gifts";
 import { useT } from "@/i18n/client";
 import type { ActionState } from "@/lib/errors";
 import { formatMoney } from "@/lib/format";
 import type { ProductPreview } from "@/lib/marketplace";
+import { LetterSheet } from "./letter";
 import { addWishlistItem, previewProductLink, saveWishlistInfo } from "../../actions";
 
 export function AddItemForm({ groupId }: { groupId: string }) {
@@ -107,23 +109,38 @@ function ItemFields({ state }: { state: ActionState }) {
 export function WishlistInfoForm({
   groupId,
   defaults,
+  signature,
+  postmark,
 }: {
   groupId: string;
   defaults: { interests: string | null; sizes: string | null; dont_gift: string | null };
+  signature: string;
+  postmark?: ReactNode;
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const x = giftsExtra[locale];
   return (
-    <ActionForm action={saveWishlistInfo.bind(null, groupId)} className="space-y-3">
-      <Field label={t.wishlist.interests} htmlFor="interests" optionalLabel={t.common.optional}>
-        <Textarea id="interests" name="interests" defaultValue={defaults.interests ?? ""} placeholder={t.wishlist.interestsPlaceholder} maxLength={1000} rows={2} />
-      </Field>
-      <Field label={t.wishlist.sizes} htmlFor="sizes" optionalLabel={t.common.optional}>
-        <Input id="sizes" name="sizes" defaultValue={defaults.sizes ?? ""} placeholder={t.wishlist.sizesPlaceholder} maxLength={300} />
-      </Field>
-      <Field label={`🚫 ${t.wishlist.dontGift}`} htmlFor="dont_gift" optionalLabel={t.common.optional}>
-        <Textarea id="dont_gift" name="dont_gift" defaultValue={defaults.dont_gift ?? ""} placeholder={t.wishlist.dontGiftPlaceholder} maxLength={1000} rows={2} />
-      </Field>
-      <PendingSubmit className="w-full">{t.common.save}</PendingSubmit>
-    </ActionForm>
+    <LetterSheet postmark={postmark} rotate={-0.6}>
+      <ActionForm action={saveWishlistInfo.bind(null, groupId)}>
+        <p>{x.letterPs}</p>
+        <label htmlFor="interests" className="wl-label">
+          {t.wishlist.interests}
+        </label>
+        <Textarea id="interests" name="interests" defaultValue={defaults.interests ?? ""} placeholder={t.wishlist.interestsPlaceholder} maxLength={1000} rows={2} className="wl-write" />
+        <label htmlFor="sizes" className="wl-label">
+          {t.wishlist.sizes}
+        </label>
+        <Input id="sizes" name="sizes" defaultValue={defaults.sizes ?? ""} placeholder={t.wishlist.sizesPlaceholder} maxLength={300} className="wl-write" style={{ height: 32 }} />
+        <label htmlFor="dont_gift" className="wl-label wl-no">
+          <Ban className="mr-1.5 inline size-4 -translate-y-px" aria-hidden />
+          {t.wishlist.dontGift}
+        </label>
+        <Textarea id="dont_gift" name="dont_gift" defaultValue={defaults.dont_gift ?? ""} placeholder={t.wishlist.dontGiftPlaceholder} maxLength={1000} rows={2} className="wl-write" />
+        <p className="wl-sig">{signature}</p>
+        <div className="pt-3">
+          <PendingSubmit className="w-full">{t.common.save}</PendingSubmit>
+        </div>
+      </ActionForm>
+    </LetterSheet>
   );
 }

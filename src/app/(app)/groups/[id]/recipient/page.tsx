@@ -1,10 +1,11 @@
-import { MessageCircle, Undo2 } from "lucide-react";
+import { Ban, ChevronLeft, Gift, Mail, MessageCircle, Package, Undo2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-form";
-import { Alert, Avatar, Badge, Card, CardTitle, LinkButton } from "@/components/ui";
+import { Alert, Avatar, Badge, Card, CardTitle, Label9, LinkButton, Stamp } from "@/components/ui";
 import { fmt } from "@/i18n";
+import { giftsExtra } from "@/i18n/extra/gifts";
 import { getI18n, getT } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { isAiEnabled } from "@/lib/ai/claude";
@@ -16,9 +17,11 @@ import { setGiftBought } from "../../actions";
 import { unmarkGiftSent } from "../../exchange-actions";
 import { SendGiftForm } from "../exchange-forms";
 import { WishlistItems } from "../wishlist-view";
+import { LetterSheet, Postmark } from "../wishlist/letter";
 import { GiftIdeas, RecipientTaste } from "./gift-helper";
 import { GiftPicks } from "./gift-picks";
 import { giftPicksEnabled } from "@/lib/ai/gift-picks";
+import "./recipient.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).recipient.title };
@@ -27,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RecipientPage({ params }: PageProps<"/groups/[id]/recipient">) {
   const { id } = await params;
   const { t, locale } = await getI18n();
+  const x = giftsExtra[locale];
   const { group, memberById, supabase } = await getGroupContext(id);
   const exchange = await getMyExchange(id);
   if (!exchange.as_santa) notFound();
@@ -71,32 +75,56 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
   const photoUrl = me.gift_photo_path ? photos.get(me.gift_photo_path) : undefined;
 
   const bought = Boolean(exchange.as_santa.gift_bought_at);
+  const sent = Boolean(me.gift_sent_at);
+  const received = Boolean(exchange.as_santa.gift_received_at);
   const empty = (items ?? []).length === 0 && !info?.interests && !info?.sizes && !info?.dont_gift;
   const thinProfile = empty && swipes.length === 0 && !info?.swipe_summary;
+  const drawDate = group.draw_at.slice(0, 10).split("-");
 
   return (
-    <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {group.name}
+    <div className="space-y-5">
+      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 text-sm font-bold text-pine-900 hover:underline">
+        <ChevronLeft className="size-4" aria-hidden />
+        {group.name}
       </Link>
 
-      <Card className="text-center">
-        <p className="text-sm font-bold text-berry-600">{t.recipient.title}</p>
-        <div className="mt-3 flex flex-col items-center gap-2">
+      <section className="rc-parcel lay">
+        <span aria-hidden className="tape" style={{ top: -9, right: 28, "--r": "5deg" } as import("react").CSSProperties} />
+        <Label9>
+          {x.parcelLabel} · {t.recipient.title}
+        </Label9>
+        <div className="mt-3 flex items-center gap-4">
           <Avatar name={recipient.display_name} url={recipient.avatar_url} size={84} />
-          <h1 className="text-3xl font-extrabold text-pine-900">{recipient.display_name}</h1>
-          <p className="text-sm text-muted">
-            {fmt(t.recipient.budgetHint, { budget: formatMoney(group.budget, group.currency, locale) })}
-          </p>
+          <div className="min-w-0">
+            <Label9>{x.parcelTo}</Label9>
+            <h1 className="font-display text-3xl leading-[1.05] font-black break-words text-pine-950">{recipient.display_name}</h1>
+          </div>
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="rc-row">
+          <Label9>{x.parcelBudget}</Label9>
+          <b>{formatMoney(group.budget, group.currency, locale)}</b>
+        </div>
+        <div className={received || sent || bought ? "rc-stamps" : "hidden"} aria-live="polite">
+          {received ? <Stamp tone="ink" rotate={6}>{x.stampReceived}</Stamp> : null}
+          {sent ? (
+            <Stamp tone="red" rotate={-9} slam>
+              {x.stampSent}
+            </Stamp>
+          ) : bought ? (
+            <Stamp tone="green" rotate={-7} slam>
+              {x.stampBought}
+            </Stamp>
+          ) : null}
+        </div>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
           {bought ? (
             <ActionButton action={setGiftBought.bind(null, id, false)} variant="secondary" className="w-full">
               {t.recipient.boughtDone} · {t.group.undo}
             </ActionButton>
           ) : (
             <ActionButton action={setGiftBought.bind(null, id, true)} variant="primary" className="w-full">
-              🎁 {t.recipient.bought}
+              <Gift className="size-4" />
+              {t.recipient.bought}
             </ActionButton>
           )}
           <LinkButton href={`/groups/${id}/chat/recipient`} variant="secondary">
@@ -105,49 +133,51 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
           </LinkButton>
         </div>
         <p className="mt-3 text-xs text-muted">{t.recipient.boughtHint}</p>
-        {exchange.as_santa.gift_received_at ? (
+        {received ? (
           <Alert tone="success" className="mt-3">
             {t.recipient.received}
           </Alert>
         ) : null}
-      </Card>
+        <div aria-hidden className="rc-barcode" />
+      </section>
 
       {me.thanks_at ? (
-        <Card className="ring-2 ring-gold-400/60">
-          <CardTitle icon="💌">{t.recipient.thanksTitle}</CardTitle>
-          {me.thanks_message ? (
-            <blockquote className="text-lg leading-relaxed whitespace-pre-line text-pine-900">“{me.thanks_message}”</blockquote>
-          ) : null}
+        <section className="rc-post lay">
+          <h2 className="mb-2 flex items-center gap-2 font-display text-xl font-black text-pine-950">
+            <Mail className="size-5 text-berry-500" aria-hidden />
+            {t.recipient.thanksTitle}
+          </h2>
+          {me.thanks_message ? <blockquote className="rc-hand">“{me.thanks_message}”</blockquote> : null}
           {photoUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL from private storage
-            <img src={photoUrl} alt={t.thanks.photo} className="mt-3 max-h-96 w-full rounded-2xl bg-pine-50 object-contain" />
+            <img src={photoUrl} alt={t.thanks.photo} className="rc-polaroid" />
           ) : null}
-        </Card>
+        </section>
       ) : null}
 
       <Card>
-        <CardTitle icon="📦" action={me.gift_sent_at ? <Badge>{t.recipient.sentDone}</Badge> : null}>
+        <CardTitle icon={<Package />} action={sent ? <Badge>{t.recipient.sentDone}</Badge> : null}>
           {t.recipient.sendTitle}
         </CardTitle>
-        <div className="mb-4 rounded-2xl bg-pine-50 px-4 py-3">
-          <p className="text-sm font-bold">{t.recipient.deliveryTitle}</p>
+        <div className="rc-slip mb-4">
+          <Label9>{t.recipient.deliveryTitle}</Label9>
           {delivery ? (
             <>
-              <p className="text-sm">{t.delivery.methods[delivery.method]}</p>
+              <p className="mt-1 text-sm font-semibold">{t.delivery.methods[delivery.method]}</p>
               {delivery.details ? <p className="mt-1 text-sm whitespace-pre-line text-muted">{delivery.details}</p> : null}
             </>
           ) : (
-            <p className="text-sm text-muted">{t.recipient.deliveryEmpty}</p>
+            <p className="mt-1 text-sm text-muted">{t.recipient.deliveryEmpty}</p>
           )}
         </div>
-        {me.gift_sent_at ? (
+        {sent ? (
           <div className="space-y-3">
-            {me.delivery_note ? <p className="text-sm whitespace-pre-line">“{me.delivery_note}”</p> : null}
+            {me.delivery_note ? <p className="rc-hand">“{me.delivery_note}”</p> : null}
             {me.pickup_code ? (
-              <Alert tone="warning">
-                <span className="font-mono text-2xl font-extrabold tracking-[0.3em] tabular-nums">{me.pickup_code}</span>
-                <span className="block">{fmt(t.recipient.sentCode, { code: me.pickup_code })}</span>
-              </Alert>
+              <div className="rc-code" role="status">
+                <b>{me.pickup_code}</b>
+                <span className="mt-1 block text-sm">{fmt(t.recipient.sentCode, { code: me.pickup_code })}</span>
+              </div>
             ) : null}
             <ActionButton action={unmarkGiftSent.bind(null, id)} variant="ghost" size="sm" className="w-full">
               <Undo2 className="size-4" />
@@ -162,34 +192,49 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         )}
       </Card>
 
-      <Card>
-        <CardTitle icon="🎁">{t.recipient.wishes}</CardTitle>
+      <div>
+        <h2 className="font-display text-2xl leading-tight font-black text-pine-950">
+          {fmt(x.letterFrom, { name: recipient.display_name })}
+        </h2>
+        <p className="label9 mt-1 !text-pine-800">{x.letterOnlyYou}</p>
+      </div>
+      <LetterSheet
+        postmark={<Postmark top={x.postmark} date={`${drawDate[2]}.${drawDate[1]}.${drawDate[0].slice(2)}`} bottom={group.name} />}
+      >
         {empty ? (
-          <p className="text-sm text-muted">{t.recipient.noWishes}</p>
+          <>
+            <p>{x.letterGreeting}</p>
+            <p className="wl-cm">{t.recipient.noWishes}</p>
+          </>
         ) : (
-          <div className="space-y-4">
-            {(items ?? []).length > 0 ? <WishlistItems items={items ?? []} linkLabel={t.wishlist.link} /> : null}
+          <>
+            <p>{x.letterGreeting}</p>
+            {(items ?? []).length > 0 ? (
+              <>
+                <p>{t.recipient.wishes}:</p>
+                <WishlistItems items={items ?? []} linkLabel={t.wishlist.link} />
+              </>
+            ) : null}
             {info?.interests ? (
-              <div>
-                <p className="text-sm font-bold">✨ {t.recipient.interests}</p>
-                <p className="whitespace-pre-line text-sm">{info.interests}</p>
-              </div>
+              <p className="whitespace-pre-line">
+                {t.recipient.interests}: {info.interests}
+              </p>
             ) : null}
             {info?.sizes ? (
-              <div>
-                <p className="text-sm font-bold">📏 {t.recipient.sizes}</p>
-                <p className="text-sm">{info.sizes}</p>
-              </div>
+              <p>
+                {t.recipient.sizes}: {info.sizes}
+              </p>
             ) : null}
             {info?.dont_gift ? (
-              <Alert tone="error">
-                <p className="font-bold">🚫 {t.recipient.dontGift}</p>
-                <p className="whitespace-pre-line">{info.dont_gift}</p>
-              </Alert>
+              <p className="wl-no whitespace-pre-line">
+                <Ban className="mr-1.5 inline size-4 -translate-y-px" aria-hidden />
+                {t.recipient.dontGift}: {info.dont_gift}
+              </p>
             ) : null}
-          </div>
+          </>
         )}
-      </Card>
+        <p className="wl-sig">{recipient.display_name}</p>
+      </LetterSheet>
 
       <RecipientTaste t={t} locale={locale} currency={group.currency} swipes={swipes} note={info?.swipe_summary ?? null} />
 
