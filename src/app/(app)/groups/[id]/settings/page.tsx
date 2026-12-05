@@ -1,15 +1,16 @@
-import { RefreshCw, Trash2, Users, X } from "lucide-react";
+import { ArrowLeft, Ban, Clock, Crown, KeyRound, RefreshCw, TriangleAlert, Trash2, Users, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/action-form";
-import { Alert, Avatar, Badge, Card, CardTitle, LinkButton, PageTitle } from "@/components/ui";
+import { Alert, Avatar, Badge, Card, CardTitle, Label9, LinkButton, PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { utcIsoToZonedLocal } from "@/lib/format";
 import { getGroupContext } from "@/lib/groups";
 import { deleteGroup, regenerateInvite, removeExclusion, removeMember, updateGroup } from "../../actions";
 import { GroupForm } from "../../group-form";
+import "../../groups.css";
 import { ExclusionForm } from "./exclusion-form";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,12 +31,14 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
 
   return (
     <div className="space-y-4">
-      <Link href={`/groups/${id}`} className="inline-block text-sm font-semibold text-pine-700 hover:text-pine-900">
-        ← {group.name}
+      <Link href={`/groups/${id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-pine-800 hover:text-pine-950">
+        <ArrowLeft className="size-4" />
+        {group.name}
       </Link>
       <PageTitle>{t.settings.title}</PageTitle>
 
-      <Card>
+      <section className="gp-sheet lay relative">
+        <i aria-hidden className="tape" style={{ left: -14, top: -6, ["--r" as string]: "-30deg" }} />
         <GroupForm
           mode="edit"
           drawLocked={drawn}
@@ -49,11 +52,14 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
             exchangeDate: group.exchange_date,
           }}
         />
-        <p className="mt-2 text-center text-xs text-muted">🕒 {group.timezone}</p>
-      </Card>
+        <p className="mt-3 flex items-center justify-center gap-1.5 font-mono text-xs text-muted">
+          <Clock className="size-3.5" aria-hidden />
+          {group.timezone}
+        </p>
+      </section>
 
       <Card id="exclusions" className="scroll-mt-20">
-        <CardTitle icon="🚫">{t.settings.exclusionsTitle}</CardTitle>
+        <CardTitle icon={<Ban />}>{t.settings.exclusionsTitle}</CardTitle>
         {drawn ? (
           <p className="text-sm text-muted">{t.settings.exclusionsLocked}</p>
         ) : (
@@ -64,9 +70,9 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
             ) : (
               <ul className="mb-4 space-y-2">
                 {(exclusions ?? []).map((e) => (
-                  <li key={e.id} className="flex items-center gap-2 rounded-2xl bg-berry-50 px-3 py-2 ring-1 ring-berry-500/20">
+                  <li key={e.id} className="gp-pair flex items-center gap-2 px-3 py-2">
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold">
-                      {memberById.get(e.user_a)?.display_name ?? "—"} <span aria-hidden>⇄</span>{" "}
+                      {memberById.get(e.user_a)?.display_name ?? "—"} <span aria-hidden>+</span>{" "}
                       {memberById.get(e.user_b)?.display_name ?? "—"}
                     </span>
                     <ActionButton action={removeExclusion.bind(null, id, e.id)} variant="ghost" size="sm" className="!px-2">
@@ -82,20 +88,23 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
       </Card>
 
       <Card>
-        <CardTitle icon="👥">
+        <CardTitle icon={<Users />}>
           {t.settings.membersTitle} · {members.length}
         </CardTitle>
         {drawn ? <Alert className="mb-3">{t.settings.removeAfterDraw}</Alert> : null}
-        <ul className="divide-y divide-pine-900/8">
+        <ul className="gp-rows">
           {members.map((m) => (
-            <li key={m.user_id} className="flex items-center gap-3 py-2.5">
+            <li key={m.user_id}>
               <Avatar name={m.display_name} url={m.avatar_url} size={36} />
               <span className="min-w-0 flex-1 truncate font-semibold">
                 {m.display_name}
                 {m.user_id === user.id ? <span className="font-normal text-muted"> ({t.common.you})</span> : null}
               </span>
               {m.role === "organizer" ? (
-                <Badge tone="gold">👑</Badge>
+                <Badge tone="gold">
+                  <Crown className="size-3" />
+                  <span className="sr-only">{t.common.organizer}</span>
+                </Badge>
               ) : (
                 <ActionButton
                   action={removeMember.bind(null, id, m.user_id)}
@@ -112,25 +121,33 @@ export default async function GroupSettingsPage({ params }: PageProps<"/groups/[
       </Card>
 
       {!drawn ? (
-        <Card>
-          <CardTitle icon="🔑">{t.settings.inviteTitle}</CardTitle>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-mono text-2xl font-extrabold tracking-[0.2em] text-pine-800">{group.invite_code}</span>
+        <div className="gp-coupon">
+          <div className="gp-coupon-top">
+            <Label9 className="flex items-center justify-center gap-1.5">
+              <KeyRound className="size-3.5" aria-hidden />
+              {t.settings.inviteTitle}
+            </Label9>
+            <div className="gp-code mt-1">{group.invite_code}</div>
+          </div>
+          <div className="gp-coupon-bot">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <ActionButton action={regenerateInvite.bind(null, id)} variant="secondary" size="sm">
               <RefreshCw className="size-4" />
               {t.settings.regenerate}
             </ActionButton>
           </div>
-          <p className="mt-2 text-xs text-muted">{t.settings.regenerateHint}</p>
+          <p className="mt-2 text-center text-xs text-muted">{t.settings.regenerateHint}</p>
           <LinkButton href={`/groups/${id}/invites`} variant="secondary" className="mt-3 w-full">
             <Users className="size-4" />
             {t.group.inviteList}
           </LinkButton>
-        </Card>
+          </div>
+        </div>
       ) : null}
 
-      <Card className="ring-2 ring-berry-500/30">
-        <CardTitle icon="⚠️">{t.settings.dangerTitle}</CardTitle>
+      <Card className="overflow-hidden !pt-0">
+        <div className="gp-hazard -mx-5 mb-4 sm:-mx-6" aria-hidden />
+        <CardTitle icon={<TriangleAlert />}>{t.settings.dangerTitle}</CardTitle>
         <ActionButton
           action={deleteGroup.bind(null, id)}
           variant="danger"
