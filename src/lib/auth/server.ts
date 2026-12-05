@@ -14,6 +14,7 @@ import { isAllowedPhone, phonePlaceholderEmail } from "@/lib/phone";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { removeGiftPhotos } from "@/lib/photos";
 import { sendTelegramCode } from "@/lib/telegram-gateway";
+import { rememberChat } from "@/lib/telegram/chats";
 
 /** One connection pool per server instance (survives hot reloads in development). */
 const globalForPool = globalThis as unknown as { __authPool?: Pool };
@@ -22,6 +23,16 @@ const getPool = () => (globalForPool.__authPool ??= new Pool({ connectionString:
 const AVATAR_BUCKET = "avatars";
 const isProd = process.env.NODE_ENV === "production";
 const PASSWORD_PATHS = new Set(["/sign-up/email", "/reset-password", "/change-password", "/set-password"]);
+
+/** The (already verified) Mini App user from initData; in a private chat the chat id equals the user id. */
+function parseMiniAppUser(initData: string): { id: number; allows_write_to_pm?: boolean } | null {
+  try {
+    const user = JSON.parse(new URLSearchParams(initData).get("user") ?? "null");
+    return Number.isSafeInteger(user?.id) && user.id > 0 ? user : null;
+  } catch {
+    return null;
+  }
+}
 
 function localeFromCookie(cookieHeader: string | null | undefined): Locale {
   const value = cookieHeader?.match(/(?:^|;\s*)locale=([a-z]{2})/)?.[1];
@@ -59,6 +70,10 @@ function createAuth() {
       cookiePrefix: "santa",
       skipTrailingSlashes: true,
       useSecureCookies: isProd,
+      // Telegram Web shows the Mini App in an iframe on web.telegram.org: a cross-site context where
+      // SameSite=Lax cookies are neither stored nor sent. Partitioned (CHIPS) keeps them in that iframe.
+      // Cross-site requests are still refused by Better Auth's origin check (trustedOrigins).
+      ...(isProd ? { defaultCookieAttributes: { sameSite: "none" as const, secure: true, partitioned: true } } : {}),
     },
     user: {
       additionalFields: {
@@ -75,6 +90,13 @@ function createAuth() {
       deleteUser: { enabled: true, beforeDelete: prepareAccountDeletion },
     },
     hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        // Mini App opened with "allow messages": the bot may write to this user, no /start needed
+        if (ctx.path !== "/telegram/miniapp/signin" || !ctx.context.newSession) return;
+        const raw = (ctx.body as { initData?: unknown } | undefined)?.initData;
+        const user = typeof raw === "string" ? parseMiniAppUser(raw) : null;
+        if (user?.allows_write_to_pm) await rememberChat(user.id, user.id);
+      }),
       // Password rule at the trust boundary: applies to every path that sets a password.
       before: createAuthMiddleware(async (ctx) => {
         if (!PASSWORD_PATHS.has(ctx.path)) return;
@@ -152,6 +174,8 @@ function createAuth() {
         botToken: serverEnv.telegramBotToken(),
         botUsername: publicEnv.telegramBotUsername(),
         maxAuthAge: 60 * 60 * 24,
+        // /tg: sign-in from the signed initData Telegram hands the Mini App
+        miniApp: { enabled: true },
       }),
       ...(apiKey ? [dash({ apiKey }), sentinel({ apiKey })] : []),
       nextCookies(), // must be last: lets Server Actions set the session cookie
