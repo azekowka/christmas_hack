@@ -208,11 +208,7 @@ function SocialButtons({ next, google }: { next?: string; google: boolean }) {
   if (!google && !telegram) return null;
   return (
     <div className="mt-6 space-y-3">
-      <div className="flex items-center gap-3 text-xs uppercase tracking-wide text-muted">
-        <span className="h-px flex-1 bg-current opacity-20" />
-        {t.auth.or}
-        <span className="h-px flex-1 bg-current opacity-20" />
-      </div>
+      <div className="lp-or label9">{t.auth.or}</div>
       {google ? (
         <button
           type="button"
@@ -250,7 +246,7 @@ export function LoginForm({ next, google }: { next?: string; google: boolean }) 
   const [tab, setTab] = useState<"email" | "phone">("email");
   return (
     <div>
-      <div role="tablist" className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-pine-50 p-1 text-sm font-bold">
+      <div role="tablist" className="lp-tabs">
         {(["email", "phone"] as const).map((id) => (
           <button
             key={id}
@@ -258,7 +254,7 @@ export function LoginForm({ next, google }: { next?: string; google: boolean }) 
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`rounded-xl px-3 py-2 transition ${tab === id ? "bg-white text-pine-800 shadow-sm" : "text-muted"}`}
+            className="lp-tab"
           >
             {id === "email" ? t.auth.tabEmail : t.auth.tabPhone}
           </button>
@@ -313,7 +309,7 @@ export function RegisterForm({ next, google }: { next?: string; google: boolean 
           <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={72} required />
         </Field>
         <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="consent" required className="mt-0.5 size-5 accent-berry-500" />
+          <input type="checkbox" name="consent" required className="mt-0.5 size-5 shrink-0 accent-berry-500" />
           <span>
             {t.auth.consent}{" "}
             <Link href="/privacy" target="_blank" className="font-semibold text-pine-700 underline">

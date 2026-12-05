@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui";
-import { getT } from "@/i18n/server";
+import { PaperSheet } from "@/components/landing/sheet";
+import { landingExtra } from "@/i18n/extra/landing";
+import { getLocale, getT } from "@/i18n/server";
 import { ForgotForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,11 +10,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ForgotPasswordPage() {
   const t = await getT();
+  const x = landingExtra[await getLocale()];
   return (
-    <Card>
-      <h1 className="text-2xl font-extrabold">{t.auth.forgotTitle}</h1>
-      <p className="mb-5 text-muted">{t.auth.forgotSubtitle}</p>
+    <PaperSheet label={x.forgotLabel}>
+      <h1 className="lp-ptitle">{t.auth.forgotTitle}</h1>
+      <p className="lp-psub">{t.auth.forgotSubtitle}</p>
       <ForgotForm />
-    </Card>
+    </PaperSheet>
   );
 }
