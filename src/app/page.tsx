@@ -1,110 +1,199 @@
-import { Plus } from "lucide-react";
+import { Dices, Lock, MailPlus, MessagesSquare, NotebookPen, PackageCheck, Plus, TreePine } from "lucide-react";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Alert, Card, LinkButton } from "@/components/ui";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { WinterScene } from "@/components/winter-scene";
-import { getT } from "@/i18n/server";
+import { BowDefs } from "@/components/landing/defs";
+import { HeroStage } from "@/components/landing/hero-stage";
+import { LaidOnTable } from "@/components/landing/laid-on-table";
+import "@/components/landing/landing.css";
+import { Alert, Brand, Label9, LinkButton, Stamp, Sticker } from "@/components/ui";
+import { landingExtra } from "@/i18n/extra/landing";
+import { getLocale, getT } from "@/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
+
+// one lucide icon per step, in the order of t.landing.steps (create, invite, wishlists, draw, chat, exchange)
+const STEP_ICONS = [TreePine, MailPlus, NotebookPen, Dices, MessagesSquare, PackageCheck];
+const STEP_COLORS = ["var(--color-berry-500)", "var(--color-fir)", "var(--color-tang)"];
+const SHEET_TILT = [-0.5, 0.4, -0.3, 0.5];
+
+const vars = (v: Record<string, string>) => v as CSSProperties;
 
 export default async function LandingPage({ searchParams }: PageProps<"/">) {
   const { deleted } = await searchParams;
   if (await getCurrentUser()) redirect("/groups");
+  const locale = await getLocale();
   const t = await getT();
+  const x = landingExtra[locale];
 
   return (
-    <main className="flex flex-1 flex-col">
-      <header className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4 pt-[env(safe-area-inset-top)]">
-        <span className="text-lg font-extrabold tracking-tight text-pine-900">
-          {t.brand.toLowerCase()}
-          <span className="text-berry-500">.</span>
-        </span>
-        <div className="flex items-center gap-3">
+    <main className="lp-page flex flex-1 flex-col">
+      <BowDefs />
+      <header className="lp-head">
+        <Brand href="/" name={t.brand} className="text-xl sm:text-2xl" />
+        <div className="flex items-center gap-3 sm:gap-5">
           <LanguageSwitcher />
-          <Link href="/login" className="text-sm font-semibold text-pine-800 underline-offset-4 hover:underline">
+          <Link href="/login" className="lp-link hidden text-sm sm:inline">
             {t.auth.toLogin}
           </Link>
         </div>
       </header>
 
-      <section className="relative flex flex-col items-center overflow-hidden pt-10 text-center">
-        <div className="relative z-10 mx-auto max-w-2xl px-4">
-          <p className="text-xs font-semibold tracking-[0.2em] text-pine-700 uppercase">{t.landing.eyebrow}</p>
-          <h1 className="mt-3 text-4xl leading-[1.08] font-extrabold text-pine-900 sm:text-6xl">
+      <div className="lp-hero">
+        <div className="lp-copy">
+          <Label9 className="text-pine-700">{t.landing.eyebrow}</Label9>
+          <h1 className="lp-h1 mt-4">
             {t.landing.hero}
-            <span className="text-berry-500">.</span>
+            <i>.</i>
           </h1>
-          <p className="mx-auto mt-4 max-w-[52ch] text-[17px] leading-relaxed text-pine-800/80">{t.landing.subtitle}</p>
+          <p className="lp-sub">{t.landing.subtitle}</p>
           {deleted ? (
-            <Alert tone="success" className="mx-auto mt-6 max-w-md text-left">
+            <Alert tone="success" className="mt-6 max-w-md">
               {t.auth.accountDeleted}
             </Alert>
           ) : null}
-          <div className="mx-auto mt-7 flex max-w-sm flex-col items-center gap-3">
-            <LinkButton href="/register" size="lg" className="w-full">
+          <div className="lp-cta">
+            <LinkButton href="/register" size="lg">
               {t.landing.start}
             </LinkButton>
-            <Link href="/login" className="text-sm font-semibold text-pine-800 underline underline-offset-4">
+            <Link href="/login" className="lp-link">
               {t.landing.login}
             </Link>
           </div>
+          <p className="lp-meta label9">{t.landing.freeNote}</p>
         </div>
-        <WinterScene className="-mt-2 h-auto w-full sm:-mt-20" />
-      </section>
+        <HeroStage s={x} />
+      </div>
 
-      <div className="bg-white pb-16">
-        <section className="mx-auto max-w-5xl px-4 pt-6">
-          <h2 className="text-center text-3xl font-extrabold text-pine-900 sm:text-4xl">{t.landing.stepsTitle}</h2>
-          <ol className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {t.landing.steps.map((step, i) => (
-              <li key={step.title} className="snowcap rounded-2xl bg-snow p-5 shadow-(--shadow-card) ring-1 ring-pine-900/5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-pine-100 text-sm font-bold text-pine-900 tabular-nums">
-                    {i + 1}
-                  </span>
-                  <h3 className="font-bold text-pine-900">{step.title}</h3>
+      <div className="lp-cutline" aria-hidden>
+        <svg viewBox="0 0 44 36" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <g className="lp-bl">
+            <circle cx="8" cy="27" r="5.5" />
+            <path d="M12 23L41 6" />
+          </g>
+          <g className="lp-bl lp-bl2">
+            <circle cx="8" cy="9" r="5.5" />
+            <path d="M12 13l29 17" />
+          </g>
+        </svg>
+      </div>
+
+      <LaidOnTable>
+        <section className="mat lp-mat">
+          <svg className="lp-proto" viewBox="0 0 260 260" aria-hidden>
+            <g fill="none" stroke="#fff" strokeOpacity=".26">
+              <path d="M0 260L260 0M0 260L260 110M0 260L150 0" />
+              <circle cx="0" cy="260" r="90" />
+              <circle cx="0" cy="260" r="170" />
+              <circle cx="0" cy="260" r="250" />
+            </g>
+          </svg>
+          <div className="lp-matin">
+            <h2 className="lp-h2 lp-rv">{t.landing.stepsTitle}</h2>
+            <ol className="lp-steps">
+              {t.landing.steps.map((step, i) => {
+                const Icon = STEP_ICONS[i % STEP_ICONS.length];
+                const last = i === t.landing.steps.length - 1;
+                return (
+                  <li key={step.title} className="lp-step lp-rv" style={vars({ "--d": `${(i % 3) * 0.09}s` })}>
+                    <div className="lp-step-hang">
+                      <div className="twine" />
+                      <div className="lp-tagw">
+                        <div className="tag lp-tag" style={vars({ "--hole": "#145540" })}>
+                          <span className="lp-step-ic" aria-hidden>
+                            <Icon strokeWidth={2} />
+                          </span>
+                          <Label9 className="mt-3 block">
+                            {x.step} {String(i + 1).padStart(2, "0")}
+                          </Label9>
+                          <h3>{step.title}</h3>
+                          <p>{step.text}</p>
+                        </div>
+                      </div>
+                      <Sticker color={STEP_COLORS[i % STEP_COLORS.length]} rotate={i % 2 ? 8 : -8} className="lp-step-no">
+                        {i + 1}
+                      </Sticker>
+                      {last ? (
+                        <Stamp tone="green" rotate={-9} className="lp-step-stamp">
+                          {x.stepDone}
+                        </Stamp>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        </section>
+
+        <section className="lp-wrap lp-env-sec">
+          <div className="lp-env lp-rv" style={vars({ "--rr": "-0.6deg" })}>
+            <div className="lp-env-flapw" aria-hidden>
+              <div className="lp-env-flap" />
+              <svg viewBox="0 0 100 118" preserveAspectRatio="none">
+                <path d="M0 0L50 118L100 0" fill="none" stroke="rgb(35 23 14 / 0.35)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+              </svg>
+            </div>
+            <Sticker color="var(--color-berry-500)" rotate={-8} className="lp-env-seal">
+              <Lock strokeWidth={2.4} aria-hidden />
+            </Sticker>
+            <Stamp tone="red" rotate={9} className="lp-env-stamp">
+              {x.sealed}
+            </Stamp>
+            <div className="lp-env-body">
+              <h2>{t.landing.privacyTitle}</h2>
+              <p>{t.landing.privacyText}</p>
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-wrap lp-faq-sec">
+          <h2 className="lp-h2 lp-rv text-center">{t.landing.faqTitle}</h2>
+          <div className="lp-faq">
+            {t.landing.faq.map((item, i) => (
+              <div key={item.q} className="lp-rv" style={vars({ "--d": "0.05s" })}>
+                <div className="lp-sheet" style={vars({ "--sr": `${SHEET_TILT[i % SHEET_TILT.length]}deg` })}>
+                  {i === 0 ? <i className="tape" style={vars({ right: "-14px", top: "-10px", "--r": "24deg" })} /> : null}
+                  <details className="lp-sheet-in">
+                    <summary>
+                      <span className="lp-q">
+                        <Label9 className="mb-1 block">
+                          {x.faqKicker} {String(i + 1).padStart(2, "0")}
+                        </Label9>
+                        {item.q}
+                      </span>
+                      <span className="lp-plus" aria-hidden>
+                        <Plus strokeWidth={2.6} />
+                      </span>
+                    </summary>
+                    <p className="lp-ans">{item.a}</p>
+                  </details>
                 </div>
-                <p className="mt-2 pl-11 text-sm leading-relaxed text-muted">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section className="mx-auto mt-12 max-w-3xl px-4">
-          <Card className="bg-gradient-to-br from-snow to-gold-100 text-center">
-            <p className="text-lg font-bold text-pine-900">{t.landing.privacyTitle}</p>
-            <p className="mx-auto mt-1 max-w-[60ch] text-sm text-muted">{t.landing.privacyText}</p>
-          </Card>
-        </section>
-
-        <section className="mx-auto mt-14 max-w-2xl px-4">
-          <h2 className="text-center text-3xl font-extrabold text-pine-900 sm:text-4xl">{t.landing.faqTitle}</h2>
-          <div className="mt-6 space-y-3">
-            {t.landing.faq.map((item) => (
-              <details key={item.q} className="rounded-2xl bg-snow shadow-(--shadow-card) ring-1 ring-pine-900/5">
-                <summary className="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-semibold text-pine-900">
-                  {item.q}
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-pine-100">
-                    <Plus className="faq-icon size-4" aria-hidden />
-                  </span>
-                </summary>
-                <p className="px-5 pb-5 text-sm leading-relaxed text-muted">{item.a}</p>
-              </details>
+              </div>
             ))}
           </div>
         </section>
 
-        <section className="mx-auto mt-16 max-w-xl px-4 text-center">
-          <h2 className="text-3xl font-extrabold text-pine-900">{t.landing.finalTitle}</h2>
-          <LinkButton href="/register" size="lg" className="mt-6">
-            {t.landing.start}
-          </LinkButton>
-          <p className="mt-3 text-xs text-muted">{t.landing.freeNote}</p>
-          <Link href="/privacy" className="mt-8 block text-sm text-muted underline-offset-4 hover:underline">
-            {t.profile.privacyLink}
-          </Link>
+        <section className="lp-final-sec">
+          <div className="lp-parcel lp-rv">
+            <svg className="lp-parcel-bow" aria-hidden>
+              <use href="#lp-bow" />
+            </svg>
+            <div className="lp-label">
+              <i className="tape" />
+              <h2>{t.landing.finalTitle}</h2>
+              <LinkButton href="/register" size="lg" className="mt-5">
+                {t.landing.start}
+              </LinkButton>
+              <Label9 className="lp-free block">{t.landing.freeNote}</Label9>
+            </div>
+          </div>
         </section>
-      </div>
+
+        <footer className="lp-foot">
+          <Link href="/privacy">{t.profile.privacyLink}</Link>
+        </footer>
+      </LaidOnTable>
     </main>
   );
 }
