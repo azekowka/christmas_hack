@@ -322,6 +322,34 @@ const en: Dictionary = {
     nothing: "Nothing suitable found — try later",
     hint: "Prices are approximate — check them in the shop",
   },
+  telegram: {
+    open: "Open",
+    entryTitle: "Secret Santa in Telegram",
+    signingIn: "Signing in with Telegram…",
+    outsideTitle: "Open it in Telegram",
+    outsideText: "This page works inside Telegram. Open the bot and tap “Open”.",
+    openBot: "Open the bot",
+    retry: "Try again",
+    openInTelegram: "Open in Telegram",
+    loginHint: "No e-mail? Use Secret Santa right inside Telegram.",
+    bot: {
+      welcome:
+        "🎅 Hi! This is Secret Santa: groups, a fair draw, wishlists and an anonymous chat — right inside Telegram, nothing to install.\n\nTap the button below.",
+      welcomeBack: "🎅 Welcome back, {name}! Notifications will arrive here again.",
+      invite: "🎁 You're invited to “{group}”. Tap the button to join.",
+      inviteClosed: "The draw in “{group}” has already happened — it can't be joined any more.",
+      inviteNotFound: "Invitation not found: the organizer may have changed the code. Ask for a new link.",
+      stopped: "🔕 Notifications are off. Send /start to turn them back on.",
+      help:
+        "Secret Santa in Telegram:\n• the “Open” button — groups, wishlists, the draw and the anonymous chat;\n• notifications about the draw, messages and the exchange day arrive here;\n• /stop turns notifications off, /start turns them back on.",
+      commandStart: "Open Secret Santa",
+      commandHelp: "How it works",
+      commandStop: "Turn notifications off",
+      description:
+        "Secret Santa for friends, family and colleagues: groups, a fair draw, wishlists and an anonymous chat with your Santa. All inside Telegram.",
+      shortDescription: "The draw, wishlists and an anonymous chat with your Santa, right in Telegram 🎅",
+    },
+  },
   recipient: {
     title: "Your recipient",
     budgetHint: "Gift budget: {budget}",
