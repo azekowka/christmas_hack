@@ -1,12 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runDraw } from "@/lib/draw/run";
-import { adminClient, createdGroups, createdUsers, createGroup, enabled, makeUser, type Client, type User } from "./helpers";
+import { cleanup, createGroup, enabled, makeUser, type User } from "./helpers";
 
 type Gift = { id: string; title: string | null; opened: boolean; holder_id: string | null; mine: boolean };
 type Game = { status: string; players: string[]; current_player: string | null; gifts: Gift[] };
 
 describe.skipIf(!enabled)("grinch (white elephant) round", () => {
-  let admin: Client;
   let org: User, b: User, c: User, outsider: User;
   let byId: Map<string, User>;
   let groupId: string;
@@ -26,19 +25,14 @@ describe.skipIf(!enabled)("grinch (white elephant) round", () => {
   };
 
   beforeAll(async () => {
-    admin = adminClient();
-    [org, b, c, outsider] = await Promise.all(["Гринч Орг", "Бека", "Сая", "Чужой"].map((n, i) => makeUser(admin, n, 100 + i)));
+    [org, b, c, outsider] = await Promise.all(["Гринч Орг", "Бека", "Сая", "Чужой"].map((n, i) => makeUser(n, 100 + i)));
     byId = new Map([org, b, c].map((u) => [u.id, u]));
     const g = await createGroup(org, "Гринч-тест");
     groupId = g.id;
     for (const u of [b, c]) expect((await u.client.rpc("join_group", { p_code: g.code })).error).toBeNull();
   });
 
-  afterAll(async () => {
-    if (!admin) return;
-    for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-  });
+  afterAll(cleanup);
 
   it("opens only after the draw and only by the organizer", async () => {
     expect((await org.client.rpc("grinch_open_round", { p_group_id: groupId })).error?.message).toContain("grinch_before_draw");

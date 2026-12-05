@@ -8,7 +8,9 @@ import { requireUser } from "@/lib/auth";
 import { describeNotification } from "@/lib/notifications/content";
 import { markAllNotificationsRead } from "./actions";
 
-export const metadata: Metadata = { title: "Уведомления" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).notifications.title };
+}
 
 const ICONS: Record<string, string> = {
   member_joined: "👋",
@@ -24,6 +26,9 @@ const ICONS: Record<string, string> = {
   group_deleted: "🗑️",
   removed_from_group: "🚪",
   organizer_transferred: "👑",
+  thanks_received: "💌",
+  gift_sent: "📦",
+  joint_gift_created: "🤝",
 };
 
 export default async function NotificationsPage() {

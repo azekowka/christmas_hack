@@ -133,7 +133,103 @@ details[open] .faq-icon {
   transform: rotate(45deg);
 }
 
+/* ------------------------------------------------------------------ */
+/* Reveal: the recipient taps the gift to unwrap their Santa (rare,    */
+/* celebratory — the one place with a delight budget).                 */
+/* ------------------------------------------------------------------ */
+.reveal {
+  display: grid;
+  place-items: center;
+}
+.reveal > * {
+  grid-area: 1 / 1;
+}
+.reveal[data-state="closed"] .reveal-santa,
+.reveal[data-state="pending"] > * {
+  visibility: hidden;
+}
+.reveal[data-state="open"] .reveal-gift {
+  display: none;
+}
+.reveal-lid,
+.reveal-box {
+  transform-origin: 50% 100%;
+}
+.reveal[data-state="closed"] .reveal-gift {
+  animation: gift-nudge 3.2s var(--ease-in-out) 1.2s infinite;
+}
+.reveal[data-state="opening"] .reveal-lid {
+  animation: lid-off 420ms var(--ease-out) forwards;
+}
+.reveal[data-state="opening"] .reveal-box {
+  animation: box-out 260ms var(--ease-out) 120ms forwards;
+}
+/* the hint must be gone before the Santa lands on the same spot */
+.reveal[data-state="opening"] .reveal-hint {
+  animation: fade-out 150ms var(--ease-out) forwards;
+}
+.reveal[data-state="opening"] .reveal-santa {
+  animation: santa-in 360ms var(--ease-out) 220ms both;
+}
+.reveal-confetti {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.reveal-confetti i {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+}
+.reveal[data-state="opening"] .reveal-confetti i {
+  animation: confetti 700ms var(--ease-out) 140ms both;
+}
+@keyframes gift-nudge {
+  0%, 86%, 100% { transform: rotate(0); }
+  90% { transform: rotate(-4deg); }
+  94% { transform: rotate(3deg); }
+}
+@keyframes lid-off {
+  to { transform: translateY(-70%) rotate(-16deg); opacity: 0; }
+}
+@keyframes box-out {
+  to { transform: scale(0.9); opacity: 0; }
+}
+@keyframes santa-in {
+  from { transform: translateY(6px) scale(0.94); opacity: 0; }
+}
+@keyframes confetti {
+  from { transform: translate(-50%, -50%) rotate(0); opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; }
+}
+
+/* A freshly picked photo settles in instead of popping. */
+.photo-in {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* Progress fills with transform, not width. */
+.progress-fill {
+  transform-origin: left center;
+  transition: transform 300ms var(--ease-out);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .snowflake { display: none; }
   .pressable:active:not(:disabled) { transform: none; }
+  /* reveal: same timing, opacity only */
+  .reveal[data-state="closed"] .reveal-gift { animation: none; }
+  .reveal[data-state="opening"] .reveal-lid,
+  .reveal[data-state="opening"] .reveal-box { animation-name: fade-out; }
+  .reveal[data-state="opening"] .reveal-santa { animation-name: fade-in; }
+  .reveal-confetti { display: none; }
+  .photo-in { @starting-style { transform: none; } }
 }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }

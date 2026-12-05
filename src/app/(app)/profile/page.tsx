@@ -2,16 +2,31 @@ import { LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { logout } from "@/app/(auth)/actions";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { Card, CardTitle, Field, Input, PageTitle, buttonClass } from "@/components/ui";
 import { getT } from "@/i18n/server";
+import { headers } from "next/headers";
 import { requireUser } from "@/lib/auth";
+import { auth } from "@/lib/auth/server";
+import { isPlaceholderEmail } from "@/lib/phone";
 import { AvatarUploader, DeleteAccountForm, ProfileForm } from "./forms";
+import { SignInMethods, type Methods } from "./methods";
 
-export const metadata: Metadata = { title: "Профиль" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).profile.title };
+}
 
 export default async function ProfilePage() {
   const t = await getT();
   const { user, profile } = await requireUser();
+  const accounts = await auth.api.listUserAccounts({ headers: await headers() });
+  const has = (id: string) => accounts.some((a) => a.providerId === id);
+  const methods: Methods = {
+    email: !isPlaceholderEmail(user.email) && has("credential") ? user.email : null,
+    google: accounts.find((a) => a.providerId === "google")?.id ?? null,
+    telegram: has("telegram") || Boolean((user as { telegramId?: string | null }).telegramId),
+    phone: user.phoneNumber && user.phoneNumberVerified ? user.phoneNumber : null,
+  };
 
   return (
     <div className="space-y-4">
@@ -20,11 +35,26 @@ export default async function ProfilePage() {
       <Card>
         <AvatarUploader userId={user.id} name={profile.display_name} url={profile.avatar_url} />
         <div className="mt-5 space-y-4">
-          <Field label={t.profile.email} htmlFor="email" hint={t.profile.emailHint}>
-            <Input id="email" value={user.email ?? ""} readOnly disabled />
-          </Field>
+          {isPlaceholderEmail(user.email) ? null : (
+            <Field label={t.profile.email} htmlFor="email" hint={t.profile.emailHint}>
+              <Input id="email" value={user.email} readOnly disabled />
+            </Field>
+          )}
           <ProfileForm name={profile.display_name} emailNotifications={profile.email_notifications} />
         </div>
+      </Card>
+
+      <Card>
+        <CardTitle icon="🔑">{t.auth.methodsTitle}</CardTitle>
+        <p className="mb-2 text-sm text-muted">{t.auth.methodsHint}</p>
+        <SignInMethods methods={methods} />
+      </Card>
+
+      <Card>
+        <CardTitle icon="🌐" action={<LanguageSwitcher />}>
+          {t.profile.languageTitle}
+        </CardTitle>
+        <p className="text-sm text-muted">{t.profile.languageText}</p>
       </Card>
 
       <Card>

@@ -8,6 +8,72 @@ import { describeNotification } from "./content";
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** Brand e-mail: snow card on a winter-sky background, one coral button. */
+function emailHtml({ text, cta, url, footer }: { text: string; cta: string; url: string; footer: string }) {
+  return `<!doctype html><html><body style="margin:0;background:#b9dafe;padding:24px;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#fffdf8;border-radius:16px;padding:28px">
+<tr><td style="font-size:20px;font-weight:800;color:#0e3979;text-align:center">тайный санта<span style="color:#ff6960">.</span></td></tr>
+<tr><td style="font-size:17px;color:#183b70;padding:18px 0;line-height:1.5;text-align:center;white-space:pre-line">${escapeHtml(text)}</td></tr>
+<tr><td style="text-align:center;padding:4px 0 20px"><a href="${escapeHtml(url)}" style="background:#ff6960;color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:bold;display:inline-block">${escapeHtml(cta)}</a></td></tr>
+<tr><td style="font-size:12px;color:#5a6f91;text-align:center">${escapeHtml(footer)}</td></tr>
+</table></body></html>`;
+}
+
+export const emailConfigured = () => serverEnv.smtp() !== null;
+
+/**
+ * One transactional e-mail (sign-up confirmation, password reset…).
+ * Without SMTP the link is printed to the server log, so sign-in flows stay testable locally.
+ */
+export async function sendActionEmail(
+  to: string,
+  { subject, text, cta, url, footer }: { subject: string; text: string; cta: string; url: string; footer: string },
+): Promise<void> {
+  const mailer = getTransporter();
+  const smtp = serverEnv.smtp();
+  if (!mailer || !smtp) {
+    console.info(`[email:console] ${subject} → ${to}: ${url}`);
+    return;
+  }
+  await mailer.sendMail({
+    from: smtp.from,
+    to,
+    subject,
+    text: `${text}\n\n${cta}: ${url}\n\n—\n${footer}`,
+    html: emailHtml({ text, cta, url, footer }),
+  });
+}
+
+/**
+ * Corporate mode: invitations to people who may not have an account yet.
+ * Written in the organizer's language. Returns how many were sent.
+ */
+export async function sendInviteEmails(
+  invites: { email: string; name: string | null }[],
+  { subject, text, cta, url, footer }: { subject: string; text: (name: string | null) => string; cta: string; url: string; footer: string },
+): Promise<number> {
+  const mailer = getTransporter();
+  const smtp = serverEnv.smtp();
+  if (!mailer || !smtp) return 0;
+  let sent = 0;
+  for (const invite of invites) {
+    const body = text(invite.name);
+    try {
+      await mailer.sendMail({
+        from: smtp.from,
+        to: invite.email,
+        subject,
+        text: `${body}\n\n${cta}: ${url}\n\n—\n${footer}`,
+        html: emailHtml({ text: body, cta, url, footer }),
+      });
+      sent++;
+    } catch (e) {
+      console.error("[email] invite failed", (e as Error).message);
+    }
+  }
+  return sent;
+}
+
 let transporter: Transporter | null = null;
 
 function getTransporter() {
@@ -62,13 +128,7 @@ export async function processEmailQueue(limit = 50): Promise<{ sent: number; ski
         to: row.email,
         subject: `🎅 ${text}`,
         text: `${text}\n\n${t.notifications.emailOpen}: ${url}\n\n—\n${t.notifications.emailFooter}`,
-        html: `<!doctype html><html><body style="margin:0;background:#0f2a1d;padding:24px;font-family:Arial,sans-serif">
-<table role="presentation" width="100%" style="max-width:520px;margin:0 auto;background:#fffaf0;border-radius:16px;padding:28px">
-<tr><td style="font-size:28px;text-align:center">🎄🎅🎁</td></tr>
-<tr><td style="font-size:18px;color:#1d1d1f;padding:16px 0;line-height:1.5;text-align:center">${escapeHtml(text)}</td></tr>
-<tr><td style="text-align:center;padding:8px 0 20px"><a href="${escapeHtml(url)}" style="background:#c8102e;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:bold;display:inline-block">${escapeHtml(t.notifications.emailOpen)}</a></td></tr>
-<tr><td style="font-size:12px;color:#777;text-align:center">${escapeHtml(t.notifications.emailFooter)}</td></tr>
-</table></body></html>`,
+        html: emailHtml({ text, cta: t.notifications.emailOpen, url, footer: t.notifications.emailFooter }),
       });
       await admin
         .from("notifications")

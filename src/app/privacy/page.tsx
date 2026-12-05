@@ -3,7 +3,9 @@ import Link from "next/link";
 import { Card } from "@/components/ui";
 import { getT } from "@/i18n/server";
 
-export const metadata: Metadata = { title: "Политика конфиденциальности" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).privacy.title };
+}
 
 export default async function PrivacyPage() {
   const t = await getT();

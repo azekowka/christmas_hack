@@ -30,6 +30,8 @@ const KNOWN_CODES = new Set([
   "grinch_own_gift",
   "grinch_frozen",
   "grinch_no_steal_back",
+  "invalid_thanks",
+  "validation",
 ]);
 
 /**

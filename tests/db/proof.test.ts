@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runDraw } from "@/lib/draw/run";
-import { adminClient, createdGroups, createdUsers, createGroup, enabled, makeUser, type Client, type User } from "./helpers";
+import { cleanup, createGroup, enabled, makeUser, type User } from "./helpers";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 describe.skipIf(!enabled)("draw proof (commitment for OpenTimestamps)", () => {
-  let admin: Client;
   let org: User, b: User, c: User, d: User, outsider: User;
   let groupId: string;
 
@@ -19,19 +18,14 @@ describe.skipIf(!enabled)("draw proof (commitment for OpenTimestamps)", () => {
   };
 
   beforeAll(async () => {
-    admin = adminClient();
-    [org, b, c, d, outsider] = await Promise.all(["Пруф Орг", "Б", "В", "Г", "Чужой"].map((n, i) => makeUser(admin, n, 200 + i)));
+    [org, b, c, d, outsider] = await Promise.all(["Пруф Орг", "Б", "В", "Г", "Чужой"].map((n, i) => makeUser(n, 200 + i)));
     const g = await createGroup(org, "Пруф-тест");
     groupId = g.id;
     for (const u of [b, c, d]) expect((await u.client.rpc("join_group", { p_code: g.code })).error).toBeNull();
     expect((await runDraw(groupId, { automatic: false })).ok).toBe(true);
   });
 
-  afterAll(async () => {
-    if (!admin) return;
-    for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
-  });
+  afterAll(cleanup);
 
   it("commits once per draw and every giver finds their pair in it", async () => {
     const list = await proofs(b);

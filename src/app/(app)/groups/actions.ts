@@ -10,31 +10,12 @@ import { maskEnabled, maskMessage } from "@/lib/ai/mask";
 import { requireUser } from "@/lib/auth";
 import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDraw } from "@/lib/draw/run";
-import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
+import { errorMessage, type ActionState } from "@/lib/errors";
 import { zonedLocalToUtcIso } from "@/lib/format";
 import { isUuid } from "@/lib/groups";
-import { processEmailQueue } from "@/lib/notifications/email";
-
-// Bound ids come from the browser: every action re-authenticates and leaves authorization to RLS / the RPCs.
-
-const sendEmailsLater = () =>
-  after(async () => {
-    await processEmailQueue().catch((e) => console.error("[email]", e));
-  });
-
-function refreshGroup(groupId: string) {
-  revalidatePath(`/groups/${groupId}`, "layout");
-  revalidatePath("/groups");
-}
-
-async function fail(error: { message?: string; code?: string } | null): Promise<ActionState> {
-  const t = await getT();
-  return { error: errorMessage(t, errorCode(error)) };
-}
-
-function assertUuid(...ids: string[]) {
-  for (const id of ids) if (!isUuid(id)) throw new Error("invalid id");
-}
+import { removeGiftPhotos } from "@/lib/photos";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { assertUuid, fail, fieldErrors, refreshGroup, sendEmailsLater } from "./action-utils";
 
 /* ------------------------------------------------------------------ */
 /* Group create / update / delete                                     */
@@ -116,8 +97,11 @@ export async function updateGroup(groupId: string, _: ActionState, formData: For
 export async function deleteGroup(groupId: string): Promise<ActionState> {
   assertUuid(groupId);
   const { supabase } = await requireUser();
+  // pair ids are only known to the service role; they name the gift-photo folders
+  const { data: pairs } = await createAdminClient().from("assignments").select("id").eq("group_id", groupId);
   const { error } = await supabase.rpc("delete_group", { p_group_id: groupId });
   if (error) return fail(error);
+  await removeGiftPhotos((pairs ?? []).map((p) => p.id));
   revalidatePath("/groups");
   redirect("/groups");
 }
@@ -129,12 +113,6 @@ function isValidTimeZone(tz: string) {
   } catch {
     return false;
   }
-}
-
-function fieldErrors(issues: z.core.$ZodIssue[] | undefined, message: string) {
-  const out: Record<string, string> = {};
-  for (const i of issues ?? []) out[String(i.path[0])] ??= message;
-  return out;
 }
 
 /* ------------------------------------------------------------------ */
