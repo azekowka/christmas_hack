@@ -311,6 +311,18 @@ const en: Dictionary = {
     link: "Link",
     welcome: "You're in “{name}”! 🎉 Fill in your wishlist — it helps your Santa choose a gift.",
   },
+  picks: {
+    title: "Find on Kaspi and Wildberries",
+    text: "AI looks at the recipient's wishlist and interests and finds matching products within the budget.",
+    button: "Find gifts",
+    loading: "Searching… this takes 10–30 seconds",
+    again: "Find more",
+    open: "Open in shop",
+    failed: "Couldn't find gifts, try again",
+    nothing: "Nothing suitable found — try later",
+    rateLimited: "You can run the search 3 times per 10 minutes",
+    hint: "Prices are approximate — check them in the shop",
+  },
   recipient: {
     title: "Your recipient",
     budgetHint: "Gift budget: {budget}",
@@ -575,6 +587,7 @@ const en: Dictionary = {
         items: [
           "In a Supabase (PostgreSQL) database over encrypted connections (HTTPS/TLS).",
           "Notification e-mails are sent through a mail service only to your own address; you can turn them off in your profile.",
+          "If a Santa taps “Find gifts”, the recipient's wishlist (without their name) is sent to Anthropic (Claude) to search Kaspi and Wildberries.",
           "Cookies are used only to keep you logged in (session) and to remember your language.",
         ],
       },
