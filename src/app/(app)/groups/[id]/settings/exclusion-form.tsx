@@ -1,5 +1,6 @@
 "use client";
 
+import { Ban } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { ActionForm, PendingSubmit } from "@/components/action-form";
 import { Avatar, Input } from "@/components/ui";
@@ -38,7 +39,7 @@ export function ExclusionForm({
             <label
               key={m.user_id}
               hidden={!matches(m)}
-              className="flex cursor-pointer items-center gap-3 rounded-2xl bg-white p-2.5 ring-1 ring-pine-900/10 transition-[background-color,box-shadow] duration-150 has-[:checked]:bg-berry-50 has-[:checked]:ring-2 has-[:checked]:ring-berry-500"
+              className="flex cursor-pointer items-center gap-3 rounded-md bg-paper p-2.5 ring-1 ring-pine-900/25 transition-[background-color,box-shadow] duration-150 has-[:checked]:bg-berry-50 has-[:checked]:ring-2 has-[:checked]:ring-berry-500"
             >
               <input type="checkbox" name="members" value={m.user_id} className="size-5 accent-berry-500" />
               <Avatar name={m.display_name} url={m.avatar_url} size={30} />
@@ -51,7 +52,8 @@ export function ExclusionForm({
         </div>
       </fieldset>
       <PendingSubmit variant="secondary" className="w-full">
-        🚫 {t.settings.addExclusion}
+        <Ban className="size-4" />
+        {t.settings.addExclusion}
       </PendingSubmit>
     </ActionForm>
   );

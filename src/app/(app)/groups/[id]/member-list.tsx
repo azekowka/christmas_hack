@@ -1,10 +1,11 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Check, Crown, Minus, Search } from "lucide-react";
 import { useDeferredValue, useState } from "react";
-import { Avatar, Badge, Input } from "@/components/ui";
+import { Avatar, Input } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { useT } from "@/i18n/client";
+import "../groups.css";
 
 export type MemberRow = {
   user_id: string;
@@ -47,20 +48,29 @@ export function MemberList({ members }: { members: MemberRow[] }) {
           />
         </div>
       ) : null}
-      <ul className="divide-y divide-pine-900/8">
+      <ul className="gp-roster">
         {visible.map((m) => (
-          <li key={m.user_id} className="flex items-center gap-3 py-2.5">
-            <Avatar name={m.display_name} url={m.avatar_url} size={36} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">
-                {m.display_name}
-                {m.isMe ? <span className="font-normal text-muted"> ({t.common.you})</span> : null}
-              </span>
-              {m.team ? <span className="block truncate text-xs text-muted">{m.team}</span> : null}
+          <li key={m.user_id} className="gp-mem">
+            <span className="gp-mem-gi">
+              <Avatar name={m.display_name} url={m.avatar_url} size={44} />
+              {m.isOrganizer ? (
+                <span className="gp-crown" title={t.common.organizer}>
+                  <Crown aria-hidden />
+                  <span className="sr-only">{t.common.organizer}</span>
+                </span>
+              ) : null}
+              {m.wishlist !== null ? (
+                <span className={m.wishlist ? "gp-dot" : "gp-dot gp-dot-empty"}>
+                  {m.wishlist ? <Check aria-hidden /> : <Minus aria-hidden />}
+                  <span className="sr-only">{m.wishlist ? t.group.wishlistFilled : t.group.wishlistEmpty}</span>
+                </span>
+              ) : null}
             </span>
-            {m.isOrganizer ? <Badge tone="gold">👑</Badge> : null}
-            {m.wishlist === true ? <Badge>✓ {t.group.wishlistFilled}</Badge> : null}
-            {m.wishlist === false ? <Badge tone="gray">{t.group.wishlistEmpty}</Badge> : null}
+            <span className="gp-mem-n">
+              {m.display_name}
+            </span>
+            {m.isMe ? <span className="font-mono text-[10px] text-muted">({t.common.you})</span> : null}
+            {m.team ? <span className="max-w-full truncate px-1 font-mono text-[10px] text-muted">{m.team}</span> : null}
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Send, Trash2 } from "lucide-react";
+import { Camera, Mail, Send, Trash2 } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { ActionForm, PendingSubmit } from "@/components/action-form";
 import { Alert, Button, Field, Select, Textarea } from "@/components/ui";
@@ -71,7 +71,7 @@ export function ThanksForm({
             key={photo.url}
             src={photo.url}
             alt={t.thanks.photo}
-            className="photo-in max-h-80 w-full rounded-2xl bg-pine-50 object-contain ring-1 ring-pine-900/10"
+            className="photo-in max-h-80 w-full rounded-sm bg-white object-contain p-2 shadow-[0_3px_6px_rgb(60_35_10/0.35)]"
           />
         ) : null}
         <div className="flex flex-wrap gap-2">
@@ -99,7 +99,8 @@ export function ThanksForm({
       </div>
 
       <PendingSubmit className="w-full" disabled={uploading}>
-        💌 {t.thanks.submit}
+        <Mail className="size-4" />
+        {t.thanks.submit}
       </PendingSubmit>
     </ActionForm>
   );
@@ -153,7 +154,7 @@ export function SendGiftForm({ groupId }: { groupId: string }) {
       <Field label={t.recipient.note} htmlFor="note" optionalLabel={t.common.optional}>
         <Textarea id="note" name="note" placeholder={t.recipient.notePlaceholder} maxLength={500} rows={2} />
       </Field>
-      <PendingSubmit className="w-full">
+      <PendingSubmit variant="secondary" className="w-full">
         <Send className="size-4" />
         {t.recipient.markSent}
       </PendingSubmit>
