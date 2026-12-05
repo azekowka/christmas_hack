@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"wishlist_items": {
                   Row: {
-                    "comment": string | null,"created_at": string,"group_id": string,"id": string,"position": number,"title": string,"url": string | null,"user_id": string
+                    "comment": string | null,"created_at": string,"currency": string | null,"group_id": string,"id": string,"image_url": string | null,"position": number,"price": number | null,"title": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "comment"?: string | null,"created_at"?: string,"group_id": string,"id"?: string,"position"?: number,"title": string,"url"?: string | null,"user_id": string
+                    "comment"?: string | null,"created_at"?: string,"currency"?: string | null,"group_id": string,"id"?: string,"image_url"?: string | null,"position"?: number,"price"?: number | null,"title": string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "comment"?: string | null,"created_at"?: string,"group_id"?: string,"id"?: string,"position"?: number,"title"?: string,"url"?: string | null,"user_id"?: string
+                    "comment"?: string | null,"created_at"?: string,"currency"?: string | null,"group_id"?: string,"id"?: string,"image_url"?: string | null,"position"?: number,"price"?: number | null,"title"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
