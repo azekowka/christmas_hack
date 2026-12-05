@@ -1,7 +1,17 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
-export type WishlistItem = { id: string; title: string; comment: string | null; url: string | null };
+import { formatMoney } from "@/lib/format";
+
+export type WishlistItem = {
+  id: string;
+  title: string;
+  comment: string | null;
+  url: string | null;
+  image_url: string | null;
+  price: number | null;
+  currency: string | null;
+};
 
 function safeHref(url: string) {
   try {
@@ -27,9 +37,17 @@ export function WishlistItems({
         const href = item.url ? safeHref(item.url) : null;
         return (
           <li key={item.id} className="flex items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
-            <span aria-hidden className="text-xl">🎁</span>
+            {item.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- marketplace CDN only (checked in the DB)
+              <img src={item.image_url} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
+            ) : (
+              <span aria-hidden className="text-xl">🎁</span>
+            )}
             <div className="min-w-0 flex-1">
               <p className="font-bold break-words">{item.title}</p>
+              {item.price && item.currency ? (
+                <p className="text-sm font-semibold text-berry-600">≈ {formatMoney(item.price, item.currency)}</p>
+              ) : null}
               {item.comment ? <p className="text-sm break-words text-muted">{item.comment}</p> : null}
               {href ? (
                 <a
