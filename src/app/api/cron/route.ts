@@ -1,8 +1,7 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { hasCronSecret } from "@/lib/cron-auth";
 import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDueDraws } from "@/lib/draw/run";
-import { serverEnv } from "@/lib/env";
 import { processEmailQueue } from "@/lib/notifications/email";
 import { removeOrphanGiftPhotos } from "@/lib/photos";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,13 +9,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-function authorized(request: NextRequest) {
-  const secret = serverEnv.cronSecret();
-  if (!secret) return false;
-  const given = Buffer.from(request.headers.get("authorization") ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
 
 /**
  * Scheduled job (Vercel Cron sends `Authorization: Bearer $CRON_SECRET`):
@@ -29,7 +21,7 @@ function authorized(request: NextRequest) {
  * Safe to call as often as you like — every step is idempotent.
  */
 export async function GET(request: NextRequest) {
-  if (!authorized(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!hasCronSecret(request)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const draws = await runDueDraws();
   const { data: reminders, error } = await createAdminClient().rpc("queue_exchange_reminders");

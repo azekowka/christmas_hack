@@ -205,6 +205,7 @@ JWT с `sub = id пользователя`, подписанный `SUPABASE_JWT
 | Почта + пароль | SMTP (`SMTP_*`). Без SMTP письма-подтверждения не требуются, а ссылки печатаются в лог сервера |
 | Google | [Google Cloud](https://console.cloud.google.com) → OAuth client (Web), redirect `<site>/api/auth/callback/google`; `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Telegram | @BotFather: `/newbot`, затем `/setdomain <домен>`; `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_USERNAME`. Виджет не работает на localhost: нужен ngrok или cloudflared |
+| Mini App и бот | Тот же бот. После деплоя один раз: `curl -H "Authorization: Bearer $CRON_SECRET" https://<домен>/api/telegram/setup` — вебхук, команды и кнопка меню, открывающая `<домен>/tg`. `/tg` входит по подписанному `initData` (плагин `better-auth-telegram`, `miniApp`), `/start join_КОД` в боте открывает приглашение. Уведомления дублируются в чат с ботом, если человек нажал «Старт» или разрешил сообщения в Mini App; `/stop` выключает |
 | Телефон | Код доставляется в Telegram через [Telegram Gateway](https://gateway.telegram.org): `TELEGRAM_GATEWAY_TOKEN`, `TELEGRAM_GATEWAY_MODE=live`. В режиме `console` код печатается в лог сервера |
 | Защита от ботов | `BETTER_AUTH_API_KEY` включает `dash()` и `sentinel()` из `@better-auth/infra` |
 
@@ -320,8 +321,5 @@ tests/db/              тесты безопасности против реал
 
 Архитектура заложена так, чтобы бонусные функции добавлялись без переделок.
 
-- **Telegram Mini App и бот.** Ещё один канал доставки в
-  `notifications`/`processEmailQueue` (колонка `telegram_chat_id`) и вход через
-  Telegram `initData` с проверкой на сервере.
 - **AI-подсказки подарков и автозаполнение ссылок с маркетплейсов.** Отдельный
   server action поверх `wishlist_items` (бюджет и интересы уже есть).
