@@ -45,7 +45,5 @@ next-env.d.ts
 supabase/.temp
 supabase/.branches
 
-# agent scratch and local Claude settings (launch.json is shared)
+# local scratch
 .scratch/
-.claude/*
-!.claude/launch.json
