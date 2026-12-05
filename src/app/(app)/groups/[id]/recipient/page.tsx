@@ -32,7 +32,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
   const [{ data: items }, { data: info }, { data: delivery }, photos] = await Promise.all([
     supabase
       .from("wishlist_items")
-      .select("id, title, comment, url")
+      .select("id, title, comment, url, image_url, price, currency")
       .eq("group_id", id)
       .eq("user_id", recipient.user_id)
       .order("position"),
