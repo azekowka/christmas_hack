@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { pickGifts, type Recipient } from "./gift-picks";
 
-const recipient: Recipient = { budget: 10000, currency: "KZT", items: [{ title: "Настолка", comment: null }], interests: "кофе", sizes: null, dontGift: "свечи" };
+const recipient: Recipient = { budget: 10000, currency: "KZT", items: [{ title: "Настолка", comment: null }], interests: "кофе", sizes: null, dontGift: "свечи", liked: ["★ Колонка"], disliked: [] };
 
 const client = (...responses: object[]) => {
   const calls: unknown[] = [];

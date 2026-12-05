@@ -7,12 +7,16 @@ import { Alert, Avatar, Badge, Card, CardTitle, LinkButton } from "@/components/
 import { fmt } from "@/i18n";
 import { getI18n, getT } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
+import { isAiEnabled } from "@/lib/ai/claude";
+import { GiftIdeaListSchema, type GiftIdea } from "@/lib/ai/gifts";
 import { getGroupContext, getMyExchange } from "@/lib/groups";
+import { loadSwipes } from "@/lib/gifts/profile";
 import { signGiftPhotos } from "@/lib/photos";
 import { setGiftBought } from "../../actions";
 import { unmarkGiftSent } from "../../exchange-actions";
 import { SendGiftForm } from "../exchange-forms";
 import { WishlistItems } from "../wishlist-view";
+import { GiftIdeas, RecipientTaste } from "./gift-helper";
 import { GiftPicks } from "./gift-picks";
 import { giftPicksEnabled } from "@/lib/ai/gift-picks";
 
@@ -31,7 +35,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
 
   // RLS lets us read this wishlist only because we are this person's Santa
   const me = exchange.as_santa;
-  const [{ data: items }, { data: info }, { data: delivery }, photos] = await Promise.all([
+  const [{ data: items }, { data: info }, { data: delivery }, photos, swipes, { data: ideaRun }] = await Promise.all([
     supabase
       .from("wishlist_items")
       .select("id, title, comment, url, image_url, price, currency")
@@ -40,7 +44,7 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
       .order("position"),
     supabase
       .from("wishlists")
-      .select("interests, sizes, dont_gift")
+      .select("interests, sizes, dont_gift, swipe_summary")
       .eq("group_id", id)
       .eq("user_id", recipient.user_id)
       .maybeSingle(),
@@ -51,11 +55,24 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
       .eq("user_id", recipient.user_id)
       .maybeSingle(),
     signGiftPhotos(supabase, [me.gift_photo_path]),
+    loadSwipes(supabase, id, recipient.user_id),
+    // RLS: only my own runs, and only for my current recipient
+    supabase
+      .from("gift_idea_runs")
+      .select("ideas")
+      .eq("group_id", id)
+      .eq("receiver_id", recipient.user_id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
+  const parsedIdeas = GiftIdeaListSchema.safeParse(ideaRun?.ideas);
+  const ideas: GiftIdea[] = parsedIdeas.success ? parsedIdeas.data : [];
   const photoUrl = me.gift_photo_path ? photos.get(me.gift_photo_path) : undefined;
 
   const bought = Boolean(exchange.as_santa.gift_bought_at);
   const empty = (items ?? []).length === 0 && !info?.interests && !info?.sizes && !info?.dont_gift;
+  const thinProfile = empty && swipes.length === 0 && !info?.swipe_summary;
 
   return (
     <div className="space-y-4">
@@ -174,6 +191,17 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         )}
       </Card>
 
+      <RecipientTaste t={t} locale={locale} currency={group.currency} swipes={swipes} note={info?.swipe_summary ?? null} />
+
+      <GiftIdeas
+        t={t}
+        locale={locale}
+        currency={group.currency}
+        groupId={id}
+        ideas={ideas}
+        aiEnabled={isAiEnabled()}
+        thinProfile={thinProfile}
+      />
       {giftPicksEnabled() ? <GiftPicks groupId={id} /> : null}
     </div>
   );
