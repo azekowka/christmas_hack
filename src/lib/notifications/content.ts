@@ -18,6 +18,7 @@ type Data = {
   reason?: string;
   count?: number;
   gift?: string;
+  title?: string;
 };
 
 /** Text + link for a notification, shared by the in-app list and e-mails. */
@@ -26,7 +27,7 @@ export function describeNotification(
   n: Pick<NotificationRow, "type" | "group_id" | "data">,
 ): { text: string; href: string } {
   const d = (n.data ?? {}) as Data;
-  const vars = { group: d.group_name ?? "", name: d.name ?? "" };
+  const vars = { group: d.group_name ?? "", name: d.name ?? "", title: d.title ?? "" };
   const types = t.notifications.types;
   const groupHref = n.group_id ? `/groups/${n.group_id}` : "/groups";
 
@@ -68,6 +69,12 @@ export function describeNotification(
       return { text: fmt(types.group_deleted, vars), href: "/groups" };
     case "removed_from_group":
       return { text: fmt(types.removed_from_group, vars), href: "/groups" };
+    case "thanks_received":
+      return { text: fmt(types.thanks_received, vars), href: `${groupHref}/recipient` };
+    case "gift_sent":
+      return { text: fmt(types.gift_sent, vars), href: groupHref };
+    case "joint_gift_created":
+      return { text: fmt(types.joint_gift_created, vars), href: `${groupHref}/pools` };
     case "organizer_transferred":
       return { text: fmt(types.organizer_transferred, vars), href: groupHref };
     case "grinch_open":

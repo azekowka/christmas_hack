@@ -1,14 +1,16 @@
 "use server";
 
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
+import { authErrorKey } from "@/lib/auth/errors";
+import { auth } from "@/lib/auth/server";
 import { errorCode, errorMessage, type ActionState } from "@/lib/errors";
 import { processEmailQueue } from "@/lib/notifications/email";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 const AVATAR_BUCKET = "avatars";
 
@@ -62,37 +64,52 @@ export async function removeAvatar(): Promise<ActionState> {
 }
 
 /**
- * Deletes the account and all personal data:
- *  1. hands over / deletes the user's groups and repairs drawn pairs,
- *  2. removes avatar files,
- *  3. deletes the auth user — profile, wishlists, messages and
- *     notifications go with it via ON DELETE CASCADE.
+ * Deletes the account and all personal data. Better Auth runs the clean-up
+ * (hand over groups, repair draw chains, remove photos — see
+ * prepareAccountDeletion in lib/auth/server.ts) and then deletes the user;
+ * profile, wishlists, messages and notifications go with it via ON DELETE CASCADE.
  */
 export async function deleteAccount(_: ActionState, formData: FormData): Promise<ActionState> {
   const t = await getT();
-  const { user, supabase } = await requireUser();
+  await requireUser();
   if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== t.profile.deleteConfirmWord) {
     return { error: t.errors.confirm_word };
   }
 
-  const admin = createAdminClient();
-  const { error: prepError } = await admin.rpc("prepare_account_deletion", { p_user_id: user.id });
-  if (prepError) {
-    console.error("[delete-account] prepare failed", prepError.message);
+  try {
+    await auth.api.deleteUser({ body: {}, headers: await headers() });
+  } catch (error) {
+    console.error("[delete-account] failed", (error as Error).message);
     return { error: t.errors.unknown };
   }
-  const { data: files } = await admin.storage.from(AVATAR_BUCKET).list(user.id);
-  if (files?.length) await admin.storage.from(AVATAR_BUCKET).remove(files.map((f) => `${user.id}/${f.name}`));
-
-  const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) {
-    console.error("[delete-account] delete failed", error.message);
-    return { error: t.errors.unknown };
-  }
-  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   // others may have been notified (new recipient, organizer handover)
   after(async () => {
     await processEmailQueue().catch((e) => console.error("[email]", e));
   });
   redirect("/?deleted=1");
+}
+
+/** Adds e-mail + password sign-in to an account created with a phone, Telegram or Google. */
+export async function addEmailLogin(_: ActionState, formData: FormData): Promise<ActionState> {
+  const t = await getT();
+  const { user } = await requireUser();
+  const parsed = z
+    .object({
+      email: z.string().trim().toLowerCase().pipe(z.email()),
+      password: z.string().min(8).max(72).regex(/[A-Za-zА-Яа-яЁё]/).regex(/\d/),
+    })
+    .safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: t.errors.validation };
+
+  const h = await headers();
+  try {
+    if (parsed.data.email !== user.email) {
+      await auth.api.changeEmail({ body: { newEmail: parsed.data.email, callbackURL: "/profile" }, headers: h });
+    }
+    await auth.api.setPassword({ body: { newPassword: parsed.data.password }, headers: h });
+  } catch (error) {
+    return { error: (t.errors as Record<string, string>)[authErrorKey(error)] ?? t.errors.unknown };
+  }
+  revalidatePath("/profile");
+  return { ok: true, message: parsed.data.email };
 }
