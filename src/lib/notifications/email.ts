@@ -22,6 +22,29 @@ function emailHtml({ text, cta, url, footer }: { text: string; cta: string; url:
 export const emailConfigured = () => serverEnv.smtp() !== null;
 
 /**
+ * One transactional e-mail (sign-up confirmation, password reset…).
+ * Without SMTP the link is printed to the server log, so sign-in flows stay testable locally.
+ */
+export async function sendActionEmail(
+  to: string,
+  { subject, text, cta, url, footer }: { subject: string; text: string; cta: string; url: string; footer: string },
+): Promise<void> {
+  const mailer = getTransporter();
+  const smtp = serverEnv.smtp();
+  if (!mailer || !smtp) {
+    console.info(`[email:console] ${subject} → ${to}: ${url}`);
+    return;
+  }
+  await mailer.sendMail({
+    from: smtp.from,
+    to,
+    subject,
+    text: `${text}\n\n${cta}: ${url}\n\n—\n${footer}`,
+    html: emailHtml({ text, cta, url, footer }),
+  });
+}
+
+/**
  * Corporate mode: invitations to people who may not have an account yet.
  * Written in the organizer's language. Returns how many were sent.
  */
