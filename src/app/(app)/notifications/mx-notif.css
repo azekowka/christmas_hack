@@ -1,0 +1,85 @@
+/* Notifications as a till-roll strip of paper slips. */
+
+.mx-roll {
+  position: relative;
+  background: var(--color-card);
+  padding: 14px 8px 22px;
+}
+.mx-roll-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px 8px;
+}
+.mx-notes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.mx-note {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 10px;
+  border-top: 2px dashed rgb(35 23 14 / 0.2);
+  color: var(--color-ink);
+  transition: background-color 150ms ease;
+}
+.mx-notes > li:first-child .mx-note {
+  border-top: 0;
+}
+.mx-note:hover {
+  background: var(--color-pine-50);
+}
+.mx-note:focus-visible {
+  outline: 2px solid var(--color-fir);
+  outline-offset: -2px;
+}
+.mx-note-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-pine-100);
+  color: var(--color-pine-700);
+  box-shadow: 0 0 0 3px var(--color-card), 0 0 0 4px rgb(35 23 14 / 0.12);
+}
+.mx-note-icon svg {
+  width: 20px;
+  height: 20px;
+}
+/* unread: a mandarin sticker plus a strip of tape on the slip */
+.mx-note--new .mx-note-icon {
+  background: var(--color-tang);
+  color: #fff;
+  transform: rotate(-6deg);
+}
+.mx-note--new::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 10px;
+  bottom: 10px;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--color-berry-500);
+}
+.mx-note-text {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.mx-note--new .mx-note-text {
+  font-weight: 700;
+}
+.mx-note-time {
+  display: block;
+  margin-top: 4px;
+  font: 600 11px / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck, CircleX, ScanSearch } from "lucide-react";
 import { useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { useT } from "@/i18n/client";
@@ -20,9 +21,17 @@ export function VerifyMyPair(props: { groupId: string; giverId: string; receiver
   return (
     <div className="space-y-2">
       <Button onClick={check} variant="gold" className="w-full">
-        🔍 {t.proof.check}
+        <ScanSearch className="size-5" />
+        {t.proof.check}
       </Button>
-      {ok === null ? null : <Alert tone={ok ? "success" : "error"}>{ok ? t.proof.myPairOk : t.proof.myPairBad}</Alert>}
+      {ok === null ? null : (
+        <Alert tone={ok ? "success" : "error"}>
+          <span className="flex items-start gap-2 font-bold">
+            {ok ? <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CircleX className="mt-0.5 size-4 shrink-0" aria-hidden />}
+            {ok ? t.proof.myPairOk : t.proof.myPairBad}
+          </span>
+        </Alert>
+      )}
     </div>
   );
 }

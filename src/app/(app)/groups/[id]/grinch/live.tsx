@@ -1,5 +1,6 @@
 "use client";
 
+import { Gift } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ActionForm, PendingSubmit } from "@/components/action-form";
@@ -37,7 +38,10 @@ export function GrinchGiftForm({ groupId }: { groupId: string }) {
       <Field label={t.grinch.wrapping} htmlFor="wrapping" hint={t.grinch.wrappingHint}>
         <Input id="wrapping" name="wrapping" placeholder={t.grinch.wrappingPlaceholder} maxLength={80} required />
       </Field>
-      <PendingSubmit className="w-full">🎁 {t.grinch.saveGift}</PendingSubmit>
+      <PendingSubmit className="w-full">
+        <Gift className="size-4" />
+        {t.grinch.saveGift}
+      </PendingSubmit>
     </ActionForm>
   );
 }
