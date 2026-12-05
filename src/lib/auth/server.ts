@@ -57,6 +57,7 @@ function createAuth() {
     advanced: {
       database: { generateId: "uuid" },
       cookiePrefix: "santa",
+      skipTrailingSlashes: true,
       useSecureCookies: isProd,
     },
     user: {
