@@ -18,12 +18,12 @@ export function ProfileForm({ name, emailNotifications }: { name: string; emailN
           <Field label={t.profile.name} htmlFor="display_name" hint={t.auth.nameHint} error={state.fieldErrors?.display_name}>
             <Input id="display_name" name="display_name" defaultValue={name} maxLength={60} required autoComplete="name" />
           </Field>
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
+          <label className="flex cursor-pointer items-start gap-3 min-h-12 rounded-lg bg-paper p-3 ring-1 ring-pine-900/25">
             <input
               type="checkbox"
               name="email_notifications"
               defaultChecked={emailNotifications}
-              className="mt-0.5 size-5 shrink-0 accent-pine-600"
+              className="mt-0.5 size-5 shrink-0 accent-fir"
             />
             <span>
               <span className="block font-bold">{t.profile.emailNotifications}</span>

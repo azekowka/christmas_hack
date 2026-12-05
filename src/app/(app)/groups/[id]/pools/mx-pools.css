@@ -1,0 +1,109 @@
+/* Group gift pools as collection receipts. */
+
+.mx-receipt {
+  position: relative;
+}
+.mx-receipt-paper {
+  position: relative;
+  background: var(--color-card);
+  padding: 22px 20px 26px;
+}
+.mx-receipt--closed .mx-receipt-paper {
+  background: var(--color-pine-100);
+}
+.mx-receipt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mx-receipt-title {
+  font: 900 1.4rem / 1.1 var(--font-display);
+  color: var(--color-pine-950);
+  overflow-wrap: anywhere;
+}
+.mx-receipt-stamp {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+}
+
+/* a line on the receipt: name ........ amount */
+.mx-lines {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  border-top: 2px dashed rgb(35 23 14 / 0.35);
+}
+.mx-line {
+  padding: 9px 0;
+  border-bottom: 1px solid rgb(35 23 14 / 0.08);
+}
+.mx-line-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.mx-line-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mx-leader {
+  flex: 1 1 24px;
+  min-width: 16px;
+  height: 0;
+  align-self: flex-end;
+  margin-bottom: 6px;
+  border-bottom: 2px dotted rgb(35 23 14 / 0.4);
+}
+.mx-amount {
+  flex: none;
+  font: 700 14.5px / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mx-line-status {
+  display: flex;
+  justify-content: flex-start;
+  margin: 4px 0 0 38px;
+}
+.mx-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 3px double rgb(35 23 14 / 0.55);
+  font: 900 1.05rem / 1 var(--font-display);
+  text-transform: uppercase;
+}
+.mx-total .mx-leader {
+  margin-bottom: 4px;
+}
+.mx-total .mx-amount {
+  font-size: 1.1rem;
+}
+
+/* where I write my share: a dashed slip on the receipt */
+.mx-pledge {
+  margin-top: 18px;
+  padding: 14px;
+  border: 2px dashed rgb(35 23 14 / 0.35);
+  border-radius: 8px;
+  background: var(--color-pine-50);
+}
+
+.mx-receipt-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px dashed rgb(35 23 14 / 0.35);
+}

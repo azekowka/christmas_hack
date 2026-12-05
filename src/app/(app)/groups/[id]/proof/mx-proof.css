@@ -1,0 +1,121 @@
+/* Fair-draw proof as a certificate sheet. */
+
+.mx-cert {
+  position: relative;
+  background: var(--color-card);
+  padding: 58px 30px 34px;
+  border-radius: 6px;
+  box-shadow: var(--shadow-card);
+}
+/* double engraved frame */
+.mx-cert::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  border: 2px solid rgb(169 130 79 / 0.85);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.mx-cert::after {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px dashed rgb(169 130 79 / 0.7);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.mx-cert > * {
+  position: relative;
+  z-index: 1;
+}
+.mx-cert-seal {
+  position: absolute !important;
+  top: -26px;
+  left: 50%;
+  margin-left: -34px;
+  z-index: 3 !important;
+}
+.mx-cert-title {
+  text-align: center;
+  font: 900 1.9rem / 1.05 var(--font-display);
+  color: var(--color-pine-950);
+}
+.mx-cert-how {
+  margin: 12px auto 0;
+  max-width: 52ch;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--color-muted);
+}
+.mx-cert-rule {
+  height: 0;
+  margin: 22px 0 18px;
+  border-top: 2px dashed rgb(35 23 14 / 0.3);
+}
+
+/* field of the certificate: small caption over the value */
+.mx-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.mx-hash {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 4px;
+  background: var(--color-paper);
+  font: 500 12.5px / 1.55 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  box-shadow: inset 0 0 0 1px rgb(35 23 14 / 0.22), inset 0 2px 0 rgb(60 35 10 / 0.08);
+}
+.mx-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.mx-state svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.mx-state--ok svg {
+  color: var(--color-fir);
+}
+.mx-state--wait svg {
+  color: var(--color-gold-500);
+}
+.mx-stamp-place {
+  display: flex;
+  justify-content: flex-end;
+  margin: 18px 4px 0;
+}
+
+.mx-attach {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px dotted rgb(35 23 14 / 0.35);
+  font: 500 13px / 1.3 var(--font-mono);
+  color: var(--color-fir-dark);
+}
+.mx-attach:hover {
+  color: var(--color-berry-600);
+}
+.mx-attach svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

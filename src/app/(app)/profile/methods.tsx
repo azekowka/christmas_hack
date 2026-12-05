@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { TelegramWidget, errorText } from "@/app/(auth)/forms";
@@ -17,10 +18,13 @@ export type Methods = { email: string | null; google: string | null; telegram: b
 function Row({ title, detail, linked, action }: { title: string; detail?: string | null; linked: boolean; action?: React.ReactNode }) {
   const { t } = useT();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <div>
-        <p className="font-bold">{title}</p>
-        <p className="text-sm text-muted">{linked ? detail || t.auth.linked : "—"}</p>
+    <li className="flex flex-wrap items-center justify-between gap-3 border-b border-dotted border-pine-900/30 py-3 last:border-b-0">
+      <div className="min-w-0">
+        <p className="font-display font-black">{title}</p>
+        <p className={"flex items-center gap-1 font-mono text-xs break-all " + (linked ? "font-bold text-fir-dark" : "text-muted")}>
+          {linked ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
+          {linked ? detail || t.auth.linked : "—"}
+        </p>
       </div>
       {action}
     </li>
@@ -158,7 +162,7 @@ export function SignInMethods({ methods }: { methods: Methods }) {
 
   return (
     <div>
-      <ul className="divide-y divide-pine-600/10">
+      <ul>
         <Row title={t.auth.emailMethod} detail={methods.email} linked={Boolean(methods.email)} action={methods.email ? null : linkBtn("email")} />
         {open === "email" ? <EmailLoginForm /> : null}
         <Row
