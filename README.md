@@ -215,7 +215,7 @@ JWT с `sub = id пользователя`, подписанный `SUPABASE_JWT
 `npm run test:auth` проверяет вход по почте, телефону и Telegram на настоящей базе
 (нужны `DATABASE_URL` и `ADMIN_DATABASE_URL`).
 
-## Деплой (Supabase + Vercel)
+## Деплой (Supabase)
 
 ### 1. Supabase
 
@@ -242,23 +242,6 @@ alter role better_auth_app password 'длинный-случайный-паро�
 
 5. Возьмите ключи в **Project Settings → API Keys**: publishable и secret, а в
    **JWT Keys → Legacy JWT Secret** секрет для `SUPABASE_JWT_SECRET`.
-
-### 2. Vercel
-
-1. Импортируйте репозиторий в Vercel. Фреймворк определится автоматически.
-2. Добавьте переменные окружения из `.env.example`:
-   - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-   - `SUPABASE_SECRET_KEY` (только для сервера!)
-   - `NEXT_PUBLIC_SITE_URL`: публичный адрес приложения
-   - `CRON_SECRET`: длинная случайная строка (`openssl rand -hex 32`)
-   - `SMTP_*`: для писем-уведомлений (Resend, Brevo, Mailgun и т.п.). Без них
-     работают только уведомления в приложении.
-   - `ANTHROPIC_API_KEY` (только для сервера): подсказки подарков от ИИ (Claude).
-     Без него «Тиндер подарков» работает на встроенном банке карточек, а кнопки ИИ
-     пишут, что ИИ выключен. Лимиты вызовов: функция `take_ai_slot` в базе
-     (на пользователя в час и 1000 вызовов в сутки на всё приложение).
-3. Deploy. Cron из `vercel.json` будет вызывать `/api/cron` раз в сутки (03:00 UTC).
-   Vercel сам передаёт `Authorization: Bearer $CRON_SECRET`.
 
 **Нужен cron чаще** (например, ежечасные напоминания или жеребьёвка точно в
 минуту) — подойдёт любой внешний планировщик: cron-job.org, GitHub Actions или
