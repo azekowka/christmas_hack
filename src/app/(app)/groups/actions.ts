@@ -2,14 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { fmt } from "@/i18n";
-import { getT } from "@/i18n/server";
+import { getI18n, getT } from "@/i18n/server";
+import { giftPicksEnabled, pickGifts, type GiftPick } from "@/lib/ai/gift-picks";
+import { maskEnabled, maskMessage } from "@/lib/ai/mask";
 import { requireUser } from "@/lib/auth";
+import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDraw } from "@/lib/draw/run";
 import { errorMessage, type ActionState } from "@/lib/errors";
 import { zonedLocalToUtcIso } from "@/lib/format";
+import { rankLikes } from "@/lib/gifts/deck";
+import { withAi } from "@/lib/gifts/ai-service";
+import { loadSwipes } from "@/lib/gifts/profile";
 import { isUuid } from "@/lib/groups";
+import { fetchProductPreview, type ProductPreview } from "@/lib/marketplace";
 import { removeGiftPhotos } from "@/lib/photos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertUuid, fail, fieldErrors, refreshGroup, sendEmailsLater } from "./action-utils";
@@ -221,6 +229,7 @@ export async function drawNow(groupId: string): Promise<ActionState> {
     return { error: errorMessage(t, result.error) };
   }
   sendEmailsLater();
+  after(() => stampPendingProofs(groupId));
   refreshGroup(groupId);
   return { ok: true };
 }
@@ -277,6 +286,13 @@ const itemSchema = z.object({
     .max(2000)
     .transform((v) => (v === "" ? null : v))
     .refine((v) => v === null || /^https?:\/\/\S+$/i.test(v), "url"),
+  // filled by the link preview; the DB re-checks the image host
+  image_url: z
+    .string()
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || /^https:\/\/(basket-\d{2}\.wbbasket\.ru|resources\.cdn-kaspi\.kz)\//.test(v), "url"),
+  price: z.coerce.number().int().min(0).max(100_000_000).transform((v) => v || null),
+  currency: z.enum(["", "KZT", "RUB"]).transform((v) => v || null),
 });
 
 export async function addWishlistItem(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
@@ -287,6 +303,9 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
     title: formData.get("title") ?? "",
     comment: formData.get("comment") ?? "",
     url: formData.get("url") ?? "",
+    image_url: formData.get("image_url") ?? "",
+    price: formData.get("price") ?? "",
+    currency: formData.get("currency") ?? "",
   });
   if (!parsed.success) {
     return { error: t.errors.validation, fieldErrors: fieldErrors(parsed.error.issues, t.errors.validation) };
@@ -304,6 +323,25 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
   if (error) return fail(error);
   refreshGroup(groupId);
   return { ok: true };
+}
+
+// shortcut: in-memory per server instance, fine until someone scripts it
+const previewHits = new Map<string, number[]>();
+
+export async function previewProductLink(url: string): Promise<{ preview?: ProductPreview; error?: string }> {
+  const t = await getT();
+  const { user } = await requireUser();
+  const now = Date.now();
+  const hits = (previewHits.get(user.id) ?? []).filter((at) => now - at < 60_000);
+  if (hits.length >= 20) return { error: t.errors.rate_limited };
+  previewHits.set(user.id, [...hits, now]);
+  try {
+    const preview = await fetchProductPreview(String(url).slice(0, 2000));
+    return preview ? { preview } : { error: t.wishlist.previewUnsupported };
+  } catch (e) {
+    console.error("[preview]", e);
+    return { error: t.wishlist.previewFailed };
+  }
 }
 
 export async function deleteWishlistItem(groupId: string, itemId: string): Promise<ActionState> {
@@ -364,8 +402,126 @@ export async function sendChatMessage(
   };
 }
 
+// shortcut: in-memory per server instance, move to the db if someone burns the key
+const maskHits = new Map<string, number[]>();
+
+export async function maskChatMessage(groupId: string, body: string): Promise<{ text?: string; removedIdentity?: boolean; error?: string }> {
+  assertUuid(groupId);
+  const text = String(body).trim().slice(0, 2000);
+  const { user, supabase } = await requireUser();
+  const t = await getT();
+  if (!text || !maskEnabled()) return { error: t.chat.maskFailed };
+
+  const { data: mine } = await supabase.from("assignments").select("id").eq("group_id", groupId).eq("giver_id", user.id).maybeSingle();
+  if (!mine) throw new Error("not santa here");
+
+  const now = Date.now();
+  const hits = (maskHits.get(user.id) ?? []).filter((at) => now - at < 60_000);
+  if (hits.length >= 10) return { error: t.chat.maskRateLimited };
+  maskHits.set(user.id, [...hits, now]);
+
+  try {
+    return await maskMessage(text);
+  } catch (e) {
+    console.error("[mask]", e);
+    return { error: t.chat.maskFailed };
+  }
+}
+
 export async function markChatRead(groupId: string, as: "santa" | "recipient") {
   if (!isUuid(groupId) || (as !== "santa" && as !== "recipient")) return;
   const { supabase } = await requireUser();
   await supabase.rpc("mark_thread_read", { p_group_id: groupId, p_as: as });
+}
+
+/* ------------------------------------------------------------------ */
+/* Grinch (White Elephant bonus round)                                 */
+/* ------------------------------------------------------------------ */
+
+const GRINCH_OPS = {
+  launch: "grinch_open_round",
+  start: "grinch_start",
+  finish: "grinch_finish",
+  remove: "grinch_remove_gift",
+} as const;
+
+export async function grinchOp(groupId: string, op: keyof typeof GRINCH_OPS): Promise<ActionState> {
+  assertUuid(groupId);
+  if (!(op in GRINCH_OPS)) throw new Error("invalid op");
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc(GRINCH_OPS[op], { p_group_id: groupId });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+export async function grinchMove(groupId: string, move: "open" | "steal", giftId: string): Promise<ActionState> {
+  assertUuid(groupId, giftId);
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc(move === "steal" ? "grinch_steal" : "grinch_open_gift", {
+    p_group_id: groupId,
+    p_gift_id: giftId,
+  });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+const grinchGiftSchema = z.object({
+  title: z.string().trim().min(1).max(120),
+  wrapping: z.string().trim().min(1).max(80),
+});
+
+export async function grinchAddGift(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
+  assertUuid(groupId);
+  const t = await getT();
+  const parsed = grinchGiftSchema.safeParse({ title: formData.get("title") ?? "", wrapping: formData.get("wrapping") ?? "" });
+  if (!parsed.success) return { error: t.errors.validation };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.rpc("grinch_add_gift", {
+    p_group_id: groupId,
+    p_title: parsed.data.title,
+    p_wrapping: parsed.data.wrapping,
+  });
+  if (error) return fail(error);
+  refreshGroup(groupId);
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Gift picks from Kaspi / Wildberries                                 */
+/* ------------------------------------------------------------------ */
+
+export async function suggestGifts(groupId: string): Promise<{ picks?: GiftPick[]; error?: string }> {
+  assertUuid(groupId);
+  const { t, locale } = await getI18n();
+  const { user, supabase } = await requireUser();
+  if (!giftPicksEnabled()) return { error: t.picks.failed };
+
+  // RLS: only my own assignment, and only my recipient's wishlist and swipes
+  const { data: mine } = await supabase.from("assignments").select("receiver_id").eq("group_id", groupId).eq("giver_id", user.id).maybeSingle();
+  if (!mine) return { error: t.errors.no_assignment };
+
+  const [{ data: group }, { data: items }, { data: info }, swipes] = await Promise.all([
+    supabase.from("groups").select("budget, currency").eq("id", groupId).single(),
+    supabase.from("wishlist_items").select("title, comment").eq("group_id", groupId).eq("user_id", mine.receiver_id).order("position"),
+    supabase.from("wishlists").select("interests, sizes, dont_gift").eq("group_id", groupId).eq("user_id", mine.receiver_id).maybeSingle(),
+    loadSwipes(supabase, groupId, mine.receiver_id),
+  ]);
+  if (!group) return { error: t.errors.unknown };
+  // shared AI limits (per user per hour + whole app per day) live in take_ai_slot
+  const res = await withAi({ supabase, t, locale }, "product_picks", () =>
+    pickGifts({
+      budget: group.budget,
+      currency: group.currency,
+      items: items ?? [],
+      interests: info?.interests ?? null,
+      sizes: info?.sizes ?? null,
+      dontGift: info?.dont_gift ?? null,
+      liked: rankLikes(swipes).slice(0, 12).map((s) => (s.verdict === "superlike" ? `★ ${s.title}` : s.title)),
+      disliked: swipes.filter((s) => s.verdict === "dislike").slice(-12).map((s) => s.title),
+    }),
+  );
+  if (!res.ok) return { error: res.error };
+  return res.data.length ? { picks: res.data } : { error: t.picks.nothing };
 }

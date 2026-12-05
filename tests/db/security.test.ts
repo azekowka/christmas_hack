@@ -3,13 +3,19 @@
  * They talk to the same HTTP API the browser uses, as real signed-in users,
  * and prove that pairs never leak — not even to the organizer.
  *
+ * Users live in Better Auth: they are inserted straight into better_auth."user"
+ * (ADMIN_DATABASE_URL, a superuser connection) and act through a Supabase JWT
+ * minted exactly like the app does (SUPABASE_JWT_SECRET = the project's secret).
+ *
  *   npx supabase start && npm run test:db
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Client as PgClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/lib/database.types";
 import { runDraw } from "@/lib/draw/run";
 import { validateAssignment } from "@/lib/draw/algorithm";
+import { mintSupabaseToken } from "@/lib/supabase/token";
 
 try {
   process.loadEnvFile(".env.local");
@@ -25,7 +31,11 @@ const isLocal = !!URL && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.tes
 if (process.env.RUN_DB_TESTS === "1" && URL && !isLocal) {
   throw new Error("DB tests run only against the local Supabase stack (http://127.0.0.1:54321). Set its env vars in the shell.");
 }
-const enabled = process.env.RUN_DB_TESTS === "1" && isLocal && !!KEY && !!SECRET;
+const ADMIN_DB = process.env.ADMIN_DATABASE_URL;
+const enabled =
+  process.env.RUN_DB_TESTS === "1" && isLocal && !!KEY && !!SECRET && !!ADMIN_DB && !!process.env.SUPABASE_JWT_SECRET;
+
+let pg: PgClient;
 
 type Client = SupabaseClient<Database>;
 type User = { id: string; name: string; client: Client };
@@ -42,21 +52,20 @@ function adminClient(): Client {
   return createClient<Database>(URL!, SECRET!, { auth: { persistSession: false } });
 }
 
-async function makeUser(admin: Client, name: string, i: number): Promise<User> {
+async function makeUser(_admin: Client, name: string, i: number): Promise<User> {
   const email = `santa-test-${runId}-${i}@example.com`;
-  const password = "Passw0rd-santa";
-  const { data, error } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { display_name: name },
+  const { rows } = await pg.query<{ id: string }>(
+    `insert into better_auth."user" (name, email, "emailVerified") values ($1, $2, true) returning id`,
+    [name, email],
+  );
+  const id = rows[0].id;
+  createdUsers.push(id);
+  const { token } = await mintSupabaseToken(id, 3600);
+  const client = createClient<Database>(URL!, KEY!, {
+    accessToken: async () => token,
+    auth: { persistSession: false },
   });
-  if (error) throw error;
-  createdUsers.push(data.user.id);
-  const client = anonClient();
-  const { error: signInError } = await client.auth.signInWithPassword({ email, password });
-  if (signInError) throw signInError;
-  return { id: data.user.id, name, client };
+  return { id, name, client };
 }
 
 function isoDate(daysFromNow: number) {
@@ -88,6 +97,8 @@ describe.skipIf(!enabled)("database security (RLS + RPC) — real API, real user
   const santaOf = new Map<string, string>(); // receiver -> giver (ground truth, via service role)
 
   beforeAll(async () => {
+    pg = new PgClient({ connectionString: ADMIN_DB });
+    await pg.connect();
     admin = adminClient();
     [org, b, c, d, outsider] = await Promise.all(
       ["Организатор Ольга", "Болат", "Ценя", "Дана", "Посторонний"].map((n, i) =>
@@ -107,7 +118,8 @@ describe.skipIf(!enabled)("database security (RLS + RPC) — real API, real user
   afterAll(async () => {
     if (!admin) return;
     for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+    if (createdUsers.length) await pg.query(`delete from better_auth."user" where id = any($1::uuid[])`, [createdUsers]);
+    await pg.end();
   });
 
   it("anonymous visitors cannot read anything", async () => {
@@ -381,7 +393,7 @@ describe.skipIf(!enabled)("database security (RLS + RPC) — real API, real user
     await b.client.rpc("join_group", { p_code: g.code });
 
     expect((await admin.rpc("prepare_account_deletion", { p_user_id: outsider.id })).error).toBeNull();
-    expect((await admin.auth.admin.deleteUser(outsider.id)).error).toBeNull();
+    await pg.query(`delete from better_auth."user" where id = $1`, [outsider.id]);
 
     expect((await admin.from("profiles").select("*").eq("id", outsider.id)).data).toHaveLength(0);
     const { data: members } = await admin.from("group_members").select("user_id, role").eq("group_id", g.id);
@@ -405,6 +417,8 @@ describe.skipIf(!enabled)("bonus features: thanks, delivery, joint gifts, corpor
   const PHOTO = new Blob([new Uint8Array([82, 73, 70, 70, 0, 0, 0, 0, 87, 69, 66, 80])], { type: "image/webp" });
 
   beforeAll(async () => {
+    pg = new PgClient({ connectionString: ADMIN_DB });
+    await pg.connect();
     admin = adminClient();
     [org, b, c, d, e, outsider] = await Promise.all(
       ["Орг", "Бота", "Сая", "Дамир", "Ержан", "Чужой"].map((n, i) => makeUser(admin, n, 20 + i)),
@@ -423,7 +437,8 @@ describe.skipIf(!enabled)("bonus features: thanks, delivery, joint gifts, corpor
       if (files?.length) await admin.storage.from("gift-photos").remove(files.map((f) => `${p.id}/${f.name}`));
     }
     for (const id of createdGroups) await admin.from("groups").delete().eq("id", id);
-    for (const id of createdUsers) await admin.auth.admin.deleteUser(id);
+    if (createdUsers.length) await pg.query(`delete from better_auth."user" where id = any($1::uuid[])`, [createdUsers]);
+    await pg.end();
   });
 
   it("CSV invites: only the organizer imports, reads and mails them", async () => {
