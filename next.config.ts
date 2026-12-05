@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   // Every page here is personal and auth-gated, so we use classic dynamic
   // rendering (cookies() opts a route into per-request rendering).
   poweredByHeader: false,
+  // The Better Auth dashboard probes /api/auth/… and refuses to follow a 308 to the slash-less URL;
+  // Better Auth ignores the trailing slash itself (advanced.skipTrailingSlashes).
+  skipTrailingSlashRedirect: true,
   turbopack: {
     rules: {
       "*.css": {
