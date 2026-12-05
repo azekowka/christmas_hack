@@ -13,6 +13,7 @@ import { runDraw } from "@/lib/draw/run";
 import { errorMessage, type ActionState } from "@/lib/errors";
 import { zonedLocalToUtcIso } from "@/lib/format";
 import { isUuid } from "@/lib/groups";
+import { fetchProductPreview, type ProductPreview } from "@/lib/marketplace";
 import { removeGiftPhotos } from "@/lib/photos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertUuid, fail, fieldErrors, refreshGroup, sendEmailsLater } from "./action-utils";
@@ -281,6 +282,13 @@ const itemSchema = z.object({
     .max(2000)
     .transform((v) => (v === "" ? null : v))
     .refine((v) => v === null || /^https?:\/\/\S+$/i.test(v), "url"),
+  // filled by the link preview; the DB re-checks the image host
+  image_url: z
+    .string()
+    .transform((v) => (v === "" ? null : v))
+    .refine((v) => v === null || /^https:\/\/(basket-\d{2}\.wbbasket\.ru|resources\.cdn-kaspi\.kz)\//.test(v), "url"),
+  price: z.coerce.number().int().min(0).max(100_000_000).transform((v) => v || null),
+  currency: z.enum(["", "KZT", "RUB"]).transform((v) => v || null),
 });
 
 export async function addWishlistItem(groupId: string, _: ActionState, formData: FormData): Promise<ActionState> {
@@ -291,6 +299,9 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
     title: formData.get("title") ?? "",
     comment: formData.get("comment") ?? "",
     url: formData.get("url") ?? "",
+    image_url: formData.get("image_url") ?? "",
+    price: formData.get("price") ?? "",
+    currency: formData.get("currency") ?? "",
   });
   if (!parsed.success) {
     return { error: t.errors.validation, fieldErrors: fieldErrors(parsed.error.issues, t.errors.validation) };
@@ -308,6 +319,25 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
   if (error) return fail(error);
   refreshGroup(groupId);
   return { ok: true };
+}
+
+// shortcut: in-memory per server instance, fine until someone scripts it
+const previewHits = new Map<string, number[]>();
+
+export async function previewProductLink(url: string): Promise<{ preview?: ProductPreview; error?: string }> {
+  const t = await getT();
+  const { user } = await requireUser();
+  const now = Date.now();
+  const hits = (previewHits.get(user.id) ?? []).filter((at) => now - at < 60_000);
+  if (hits.length >= 20) return { error: t.errors.rate_limited };
+  previewHits.set(user.id, [...hits, now]);
+  try {
+    const preview = await fetchProductPreview(String(url).slice(0, 2000));
+    return preview ? { preview } : { error: t.wishlist.previewUnsupported };
+  } catch (e) {
+    console.error("[preview]", e);
+    return { error: t.wishlist.previewFailed };
+  }
 }
 
 export async function deleteWishlistItem(groupId: string, itemId: string): Promise<ActionState> {
