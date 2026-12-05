@@ -26,9 +26,14 @@ try {
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const SECRET = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+// These tests create and delete users: never point them at a hosted project.
+const isLocal = !!URL && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(URL);
+if (process.env.RUN_DB_TESTS === "1" && URL && !isLocal) {
+  throw new Error("DB tests run only against the local Supabase stack (http://127.0.0.1:54321). Set its env vars in the shell.");
+}
 const ADMIN_DB = process.env.ADMIN_DATABASE_URL;
 const enabled =
-  process.env.RUN_DB_TESTS === "1" && !!URL && !!KEY && !!SECRET && !!ADMIN_DB && !!process.env.SUPABASE_JWT_SECRET;
+  process.env.RUN_DB_TESTS === "1" && isLocal && !!KEY && !!SECRET && !!ADMIN_DB && !!process.env.SUPABASE_JWT_SECRET;
 
 let pg: PgClient;
 

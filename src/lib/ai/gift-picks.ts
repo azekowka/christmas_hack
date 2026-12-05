@@ -10,16 +10,19 @@ export type Recipient = {
   interests: string | null;
   sizes: string | null;
   dontGift: string | null;
+  /** from the gift swipe: what they liked (★ = really wants) and what they swiped away */
+  liked: string[];
+  disliked: string[];
 };
 
 export type GiftPick = ProductPreview & { url: string; shop: "wb" | "kaspi"; why: string };
 
 export const giftPicksEnabled = () => Boolean(process.env.ANTHROPIC_API_KEY);
 
-const PROMPT = `Ты подбираешь подарок для Тайного Санты. Внутри <recipient> — вишлист получателя, его интересы, размеры, «что не дарить» и бюджет.
+const PROMPT = `Ты подбираешь подарок для Тайного Санты. Внутри <recipient> — вишлист получателя, его интересы, размеры, «что не дарить», бюджет и свайпы из «тиндера подарков» (liked — понравилось, ★ — очень хочет; disliked — не нравится).
 Найди веб-поиском 4–6 конкретных товаров на kaspi.kz или wildberries.ru (wildberries.kz), которые подходят под вишлист и интересы и укладываются в бюджет.
 - Бери только ссылки на страницу конкретного товара: kaspi.kz/shop/p/... или wildberries.ru/catalog/<число>/detail.aspx. Не бери каталоги, поиск и подборки.
-- Не предлагай ничего из «что не дарить». Учитывай размеры.
+- Не предлагай ничего из «что не дарить» и похожего на disliked. Учитывай размеры.
 - Лучше разные идеи, чем пять вариантов одного и того же.
 - why — одна короткая фраза на русском, почему это подойдёт (со ссылкой на вишлист или интересы).
 - price — цена из результата поиска в валюте магазина, целым числом, или null, если не знаешь.
