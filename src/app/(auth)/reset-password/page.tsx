@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
-import { Alert, Card } from "@/components/ui";
-import { getT } from "@/i18n/server";
+import { PaperSheet } from "@/components/landing/sheet";
+import { Alert } from "@/components/ui";
+import { landingExtra } from "@/i18n/extra/landing";
+import { getLocale, getT } from "@/i18n/server";
 import { ResetForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,12 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/reset-password">) {
   const t = await getT();
+  const x = landingExtra[await getLocale()];
   const sp = await searchParams;
   const token = typeof sp.token === "string" ? sp.token : "";
   return (
-    <Card>
-      <h1 className="mb-5 text-2xl font-extrabold">{t.auth.resetTitle}</h1>
+    <PaperSheet label={x.resetLabel}>
+      <h1 className="lp-ptitle mb-5">{t.auth.resetTitle}</h1>
       {token && !sp.error ? <ResetForm token={token} /> : <Alert tone="error">{t.auth.callbackError}</Alert>}
-    </Card>
+    </PaperSheet>
   );
 }

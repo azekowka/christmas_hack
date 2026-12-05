@@ -1,0 +1,80 @@
+/* A sheet of card stock for the auth, error and privacy screens. Classes are prefixed lp-. */
+.lp-psheet {
+  --lp-spring: cubic-bezier(0.3, 1.5, 0.45, 1);
+  position: relative;
+  transform: rotate(var(--sr, -0.4deg));
+  filter: drop-shadow(0 4px 4px rgb(60 35 10 / 0.35));
+}
+.lp-psheet-in {
+  --z: 6px;
+  position: relative;
+  padding: 20px 20px 30px;
+  border-radius: 6px;
+  background: var(--color-card);
+  box-shadow: inset 0 1px 0 #fff;
+}
+@media (min-width: 640px) {
+  .lp-psheet-in { padding: 24px 28px 36px; }
+}
+.lp-psheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--color-ink);
+}
+.lp-psheet-top .label9 { color: var(--color-ink); font-weight: 700; letter-spacing: 0.14em; }
+.lp-psheet .tape { z-index: 4; }
+.lp-psheet .lp-ptitle {
+  font-family: var(--font-display);
+  font-weight: 1000;
+  font-size: clamp(28px, 7vw, 34px);
+  line-height: 1.05;
+  overflow-wrap: break-word;
+}
+.lp-psheet .lp-psub { margin: 6px 0 20px; color: var(--color-pine-700); line-height: 1.45; }
+
+/* folder tabs (login: e-mail / phone) */
+.lp-tabs { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 2px solid var(--color-ink); padding-left: 6px; }
+.lp-tab {
+  position: relative;
+  min-height: 42px;
+  padding: 0 18px;
+  margin-bottom: -2px;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--color-muted);
+  background: var(--color-pine-100);
+  transform: translateY(4px);
+  transition: transform 0.25s var(--lp-spring), background-color 0.15s;
+}
+.lp-tab:hover { transform: translateY(2px); }
+.lp-tab[aria-selected="true"] {
+  z-index: 1;
+  color: var(--color-ink);
+  background: var(--color-card);
+  border-color: var(--color-ink);
+  transform: translateY(0);
+}
+.lp-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 4px;
+  background: var(--color-card);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-tab { transition: none; }
+}
+
+/* "or" divider */
+.lp-or { display: flex; align-items: center; gap: 12px; }
+.lp-or::before, .lp-or::after { content: ""; flex: 1; border-top: 2px dashed rgb(35 23 14 / 0.3); }

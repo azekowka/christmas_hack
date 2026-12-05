@@ -1,9 +1,10 @@
 "use client";
 
+import { Send } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "@/app/(auth)/forms";
 import { markOpenedFromTelegram, useTelegramWebApp } from "@/components/telegram-webapp";
-import { Alert, Button, Card, LinkButton, buttonClass } from "@/components/ui";
+import { Alert, Button, Card, LinkButton, Sticker, buttonClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { authClient } from "@/lib/auth/client";
 import { startParamToPath } from "@/lib/telegram/links";
@@ -39,10 +40,10 @@ export function TelegramEntry({ next, botUrl }: { next: string; botUrl: string |
   if (webApp === null) {
     return (
       <Card className="text-center">
-        <div className="text-5xl" aria-hidden>
-          🎅
-        </div>
-        <h1 className="mt-3 text-2xl font-extrabold">{t.telegram.outsideTitle}</h1>
+        <Sticker color="var(--color-berry-500)" rotate={-8} className="mx-auto size-16">
+          <Send className="size-7" strokeWidth={2.2} aria-hidden />
+        </Sticker>
+        <h1 className="mt-5 text-2xl font-black">{t.telegram.outsideTitle}</h1>
         <p className="mt-2 text-muted">{t.telegram.outsideText}</p>
         {botUrl ? (
           <a href={botUrl} className={buttonClass("primary", "lg", "mt-5 w-full")}>

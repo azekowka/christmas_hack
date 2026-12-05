@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Bow } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { safeNext } from "@/lib/auth";
 import { serverEnv } from "@/lib/env";
@@ -16,9 +17,9 @@ export default async function TelegramPage({ searchParams }: PageProps<"/tg">) {
   const telegram = serverEnv.telegram();
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
-      <p className="mb-6 text-center text-2xl font-extrabold tracking-tight text-pine-900">
+      <p className="mb-6 flex items-center justify-center gap-2 font-display text-2xl font-black tracking-tight text-pine-950">
+        <Bow className="size-[1.15em] text-berry-500" />
         {t.brand.toLowerCase()}
-        <span className="text-berry-500">.</span>
       </p>
       <TelegramEntry next={safeNext(next)} botUrl={telegram ? botLink(telegram.username) : null} />
     </main>
