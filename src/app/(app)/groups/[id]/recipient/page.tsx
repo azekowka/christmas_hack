@@ -13,6 +13,8 @@ import { setGiftBought } from "../../actions";
 import { unmarkGiftSent } from "../../exchange-actions";
 import { SendGiftForm } from "../exchange-forms";
 import { WishlistItems } from "../wishlist-view";
+import { GiftPicks } from "./gift-picks";
+import { giftPicksEnabled } from "@/lib/ai/gift-picks";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).recipient.title };
@@ -171,6 +173,8 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
           </div>
         )}
       </Card>
+
+      {giftPicksEnabled() ? <GiftPicks groupId={id} /> : null}
     </div>
   );
 }
