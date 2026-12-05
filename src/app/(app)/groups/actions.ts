@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { z } from "zod";
 import { fmt } from "@/i18n";
-import { getT } from "@/i18n/server";
+import { getI18n, getT } from "@/i18n/server";
 import { giftPicksEnabled, pickGifts, type GiftPick } from "@/lib/ai/gift-picks";
 import { maskEnabled, maskMessage } from "@/lib/ai/mask";
 import { requireUser } from "@/lib/auth";
@@ -13,6 +13,9 @@ import { stampPendingProofs } from "@/lib/draw/proof";
 import { runDraw } from "@/lib/draw/run";
 import { errorMessage, type ActionState } from "@/lib/errors";
 import { zonedLocalToUtcIso } from "@/lib/format";
+import { rankLikes } from "@/lib/gifts/deck";
+import { withAi } from "@/lib/gifts/ai-service";
+import { loadSwipes } from "@/lib/gifts/profile";
 import { isUuid } from "@/lib/groups";
 import { fetchProductPreview, type ProductPreview } from "@/lib/marketplace";
 import { removeGiftPhotos } from "@/lib/photos";
@@ -489,42 +492,36 @@ export async function grinchAddGift(groupId: string, _: ActionState, formData: F
 /* Gift picks from Kaspi / Wildberries                                 */
 /* ------------------------------------------------------------------ */
 
-// shortcut: in-memory per server instance; each run costs real money, move to the db if it gets abused
-const pickHits = new Map<string, number[]>();
-
 export async function suggestGifts(groupId: string): Promise<{ picks?: GiftPick[]; error?: string }> {
   assertUuid(groupId);
-  const t = await getT();
+  const { t, locale } = await getI18n();
   const { user, supabase } = await requireUser();
   if (!giftPicksEnabled()) return { error: t.picks.failed };
 
-  // RLS: only my own assignment, and only my recipient's wishlist
+  // RLS: only my own assignment, and only my recipient's wishlist and swipes
   const { data: mine } = await supabase.from("assignments").select("receiver_id").eq("group_id", groupId).eq("giver_id", user.id).maybeSingle();
   if (!mine) return { error: t.errors.no_assignment };
 
-  const now = Date.now();
-  const hits = (pickHits.get(user.id) ?? []).filter((at) => now - at < 10 * 60_000);
-  if (hits.length >= 3) return { error: t.picks.rateLimited };
-  pickHits.set(user.id, [...hits, now]);
-
-  const [{ data: group }, { data: items }, { data: info }] = await Promise.all([
+  const [{ data: group }, { data: items }, { data: info }, swipes] = await Promise.all([
     supabase.from("groups").select("budget, currency").eq("id", groupId).single(),
     supabase.from("wishlist_items").select("title, comment").eq("group_id", groupId).eq("user_id", mine.receiver_id).order("position"),
     supabase.from("wishlists").select("interests, sizes, dont_gift").eq("group_id", groupId).eq("user_id", mine.receiver_id).maybeSingle(),
+    loadSwipes(supabase, groupId, mine.receiver_id),
   ]);
   if (!group) return { error: t.errors.unknown };
-  try {
-    const picks = await pickGifts({
+  // shared AI limits (per user per hour + whole app per day) live in take_ai_slot
+  const res = await withAi({ supabase, t, locale }, "product_picks", () =>
+    pickGifts({
       budget: group.budget,
       currency: group.currency,
       items: items ?? [],
       interests: info?.interests ?? null,
       sizes: info?.sizes ?? null,
       dontGift: info?.dont_gift ?? null,
-    });
-    return picks.length ? { picks } : { error: t.picks.nothing };
-  } catch (e) {
-    console.error("[picks]", e);
-    return { error: t.picks.failed };
-  }
+      liked: rankLikes(swipes).slice(0, 12).map((s) => (s.verdict === "superlike" ? `★ ${s.title}` : s.title)),
+      disliked: swipes.filter((s) => s.verdict === "dislike").slice(-12).map((s) => s.title),
+    }),
+  );
+  if (!res.ok) return { error: res.error };
+  return res.data.length ? { picks: res.data } : { error: t.picks.nothing };
 }
