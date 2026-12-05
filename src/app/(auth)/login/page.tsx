@@ -1,9 +1,11 @@
+import { Send } from "lucide-react";
 import type { Metadata } from "next";
 import { Alert, Card } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { redirect } from "next/navigation";
 import { getCurrentUser, safeNext } from "@/lib/auth";
 import { serverEnv } from "@/lib/env";
+import { botLink } from "@/lib/telegram/links";
 import { LoginForm } from "../forms";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" ? safeNext(sp.next) : undefined;
   if (await getCurrentUser()) redirect(next ?? "/groups");
+  const telegram = serverEnv.telegram();
   return (
     <Card>
       <h1 className="text-2xl font-extrabold">{t.auth.loginTitle}</h1>
@@ -23,6 +26,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       {sp.reset ? <Alert tone="success" className="mb-4">{t.auth.resetDone}</Alert> : null}
       {sp.deleted ? <Alert tone="success" className="mb-4">{t.auth.accountDeleted}</Alert> : null}
       <LoginForm next={next} google={serverEnv.google() !== null} />
+      {telegram ? (
+        <p className="mt-5 border-t border-pine-900/10 pt-4 text-center text-sm text-muted">
+          {t.telegram.loginHint}{" "}
+          <a href={botLink(telegram.username)} className="inline-flex items-center gap-1 font-semibold text-pine-700 hover:underline">
+            <Send className="size-3.5" />
+            {t.telegram.openInTelegram}
+          </a>
+        </p>
+      ) : null}
     </Card>
   );
 }

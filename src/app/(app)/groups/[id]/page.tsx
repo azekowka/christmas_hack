@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, HandCoins, Heart, MessageCircle, PackageOpen, Settings, Sparkles, Users, Wallet } from "lucide-react";
+import { CalendarDays, Gift, HandCoins, Heart, MessageCircle, PackageOpen, Send, Settings, Sparkles, Users, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
@@ -12,14 +12,17 @@ import {
   LinkButton,
   ProgressBar,
   SantaAvatar,
+  buttonClass,
 } from "@/components/ui";
 import { RevealGift } from "@/components/reveal-gift";
 import { fmt, plural } from "@/i18n";
 import { getI18n } from "@/i18n/server";
+import { serverEnv } from "@/lib/env";
 import { errorMessage } from "@/lib/errors";
 import { daysUntil, formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { getGroupContext, getMyExchange } from "@/lib/groups";
 import { signGiftPhotos } from "@/lib/photos";
+import { botLink, joinStartParam, telegramShareLink } from "@/lib/telegram/links";
 import { getOrigin } from "@/lib/url";
 import { drawNow, leaveGroup, revealMyself, setGiftReceived } from "../actions";
 import { MemberList } from "./member-list";
@@ -71,6 +74,7 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
   const pools = poolsRes.count ?? 0;
   const origin = await getOrigin();
   const inviteUrl = `${origin}/join/${group.invite_code}`;
+  const telegramBot = serverEnv.telegram()?.username ?? null;
 
   return (
     <div className="space-y-4">
@@ -142,6 +146,18 @@ export default async function GroupPage({ params }: PageProps<"/groups/[id]">) {
             </div>
             <div className="flex flex-wrap gap-2">
               <ShareButton url={inviteUrl} text={fmt(t.group.shareText, { name: group.name, code: group.invite_code })} />
+              {telegramBot ? (
+                // through the bot: the invite opens right in the Mini App, no sign-up form
+                <a
+                  href={telegramShareLink(botLink(telegramBot, joinStartParam(group.invite_code)), fmt(t.group.shareText, { name: group.name, code: group.invite_code }))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClass("secondary", "sm")}
+                >
+                  <Send className="size-4" />
+                  Telegram
+                </a>
+              ) : null}
               <CopyButton value={inviteUrl} label={t.group.inviteLink} />
               <CopyButton value={group.invite_code} label={t.group.inviteCode} />
             </div>
