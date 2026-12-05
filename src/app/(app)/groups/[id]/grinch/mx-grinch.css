@@ -1,0 +1,223 @@
+/* Grinch round on the green cutting mat. */
+
+.mx-mat {
+  position: relative;
+  border-radius: 10px;
+  padding: 22px 14px 28px;
+  box-shadow: 0 5px 0 #0e4f38, 0 12px 14px -4px rgb(60 35 10 / 0.5);
+}
+.mx-mat > * + * {
+  margin-top: 28px;
+}
+.mx-mat-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font: 900 1.3rem / 1.1 var(--font-display);
+  color: var(--color-card);
+}
+.mx-mat-h svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--color-tang);
+}
+.mx-mat-count {
+  margin-left: auto;
+  font: 600 11px / 1 var(--font-mono);
+  letter-spacing: 0.1em;
+  color: rgb(255 246 230 / 0.75);
+}
+
+/* whose turn it is: a slip pinned on the mat */
+.mx-turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 6px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 800 1.05rem / 1.2 var(--font-display);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.22), 0 8px 10px -4px rgb(0 0 0 / 0.4);
+  transform: rotate(-0.5deg);
+}
+.mx-turn svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.mx-turn--me {
+  background: var(--color-gold-400);
+}
+
+/* wrapped boxes hanging a tag each */
+.mx-boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 14px;
+  list-style: none;
+  padding: 0;
+}
+@media (min-width: 560px) {
+  .mx-boxes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.mx-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+.mx-box-tag {
+  width: min(100%, 132px);
+  padding: 34px 8px 11px;
+  text-align: center;
+  color: var(--color-ink);
+  font: 700 20px / 22px var(--font-hand);
+  overflow-wrap: anywhere;
+}
+.mx-box-tag small {
+  display: block;
+  margin-top: 6px;
+}
+.mx-box:nth-child(odd) .mx-box-tag {
+  transform: rotate(1.5deg);
+  transform-origin: 50% 0;
+}
+.mx-box:nth-child(even) .mx-box-tag {
+  transform: rotate(-1.5deg);
+  transform-origin: 50% 0;
+}
+
+/* small boxes under the tree while gifts are collected */
+.mx-minis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 8px;
+  list-style: none;
+  padding: 0;
+}
+@media (min-width: 560px) {
+  .mx-minis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.mx-minis li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+  font: 500 11px / 1.25 var(--font-mono);
+  color: rgb(255 246 230 / 0.9);
+  overflow-wrap: anywhere;
+}
+
+/* an opened gift: a lot ticket with a scrap of its wrapping paper on the left */
+.mx-lots {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+}
+.mx-lot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px 10px 28px;
+  border-radius: 4px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.2), 0 7px 8px -4px rgb(0 0 0 / 0.4);
+}
+.mx-lot::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  border-radius: 4px 0 0 4px;
+  background-color: var(--color-kraft-dark);
+  background-image: var(--w, none);
+  background-size: 52px;
+  border-right: 2px dashed rgb(35 23 14 / 0.3);
+}
+.mx-lot-body {
+  min-width: 0;
+  flex: 1;
+}
+.mx-lot-title {
+  overflow: hidden;
+  font: 800 1rem / 1.2 var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mx-lot-meta {
+  margin-top: 3px;
+  font: 500 11px / 1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--color-muted);
+}
+.mx-lot--frozen {
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.2), 0 7px 8px -4px rgb(0 0 0 / 0.4), inset 0 0 0 2px rgb(20 105 74 / 0.45);
+}
+
+/* turn order: numbered chips */
+.mx-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+}
+.mx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px 6px 6px;
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 700 14px / 1 var(--font-display);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.22);
+}
+.mx-chip b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(35 23 14 / 0.12);
+  font: 700 11px / 1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.mx-chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mx-chip--now {
+  background: var(--color-berry-500);
+  color: #fff;
+  transform: rotate(-2deg) scale(1.05);
+  box-shadow: 0 3px 0 var(--color-berry-700);
+}
+.mx-chip--now b {
+  background: rgb(255 255 255 / 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mx-turn,
+  .mx-chip--now,
+  .mx-box:nth-child(odd) .mx-box-tag,
+  .mx-box:nth-child(even) .mx-box-tag {
+    transform: none;
+  }
+}

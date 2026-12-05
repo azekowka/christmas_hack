@@ -1,12 +1,13 @@
 "use client";
 
-import { SendHorizontal, Undo2, VenetianMask } from "lucide-react";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { PencilLine, SendHorizontal, Undo2, VenetianMask } from "lucide-react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { LocalTime } from "@/components/client-ui";
 import { Alert, buttonClass } from "@/components/ui";
 import { useT } from "@/i18n/client";
 import { subscribeAsUser } from "@/lib/supabase/client";
 import { markChatRead, maskChatMessage, sendChatMessage, type ChatMessage } from "../../../actions";
+import "./mx-chat.css";
 
 type Props = {
   groupId: string;
@@ -16,9 +17,11 @@ type Props = {
   initialMessages: ChatMessage[];
   emptyText: string;
   canMask: boolean;
+  /** who sits next to the other side's slips (the anonymous Santa box or the recipient) */
+  theirAvatar: ReactNode;
 };
 
-export function Chat({ groupId, threadId, as, initialMessages, emptyText, canMask }: Props) {
+export function Chat({ groupId, threadId, as, initialMessages, emptyText, canMask, theirAvatar }: Props) {
   const { t } = useT();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [text, setText] = useState("");
@@ -98,28 +101,24 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText, canMas
 
   return (
     <div className="flex min-h-[60dvh] flex-col">
-      <div className="flex-1 space-y-2 pb-4" aria-live="polite">
-        {messages.length === 0 ? <p className="py-10 text-center text-muted">{emptyText}</p> : null}
+      <div className="mx-thread flex-1 pb-6" aria-live="polite">
+        {messages.length === 0 ? (
+          <p className="mx-blank">
+            <PencilLine className="size-7" aria-hidden />
+            {emptyText}
+          </p>
+        ) : null}
         {messages.map((m) => {
           const mine = m.sender_side === as;
           const isSanta = m.sender_side === "santa";
+          const sending = m.id.startsWith("temp-");
           return (
-            <div key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-              <div
-                className={
-                  "max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm " +
-                  (mine ? "rounded-br-md bg-berry-500 text-white" : "rounded-bl-md bg-snow text-ink ring-1 ring-pine-900/5")
-                }
-              >
-                {!mine ? (
-                  <p className="mb-0.5 text-xs font-extrabold text-berry-600">
-                    {isSanta ? t.chat.santaLabel : null}
-                  </p>
-                ) : null}
-                <p className="break-words whitespace-pre-wrap">{m.body}</p>
-                <p className={"mt-1 text-right text-[11px] tabular-nums " + (mine ? "text-white/75" : "text-muted")}>
-                  {m.id.startsWith("temp-") ? "…" : <LocalTime iso={m.created_at} />}
-                </p>
+            <div key={m.id} className={mine ? "mx-row mx-row--me" : "mx-row"}>
+              {!mine ? <span className="shrink-0 pb-1">{theirAvatar}</span> : null}
+              <div className={"mx-slip " + (mine ? "mx-slip--me" : "mx-slip--them") + (sending ? " mx-slip--sending" : "")}>
+                {!mine && isSanta ? <span className="mx-slip-from">{t.chat.santaLabel}</span> : null}
+                <p className="mx-slip-body">{m.body}</p>
+                <span className="mx-slip-meta">{sending ? "…" : <LocalTime iso={m.created_at} />}</span>
               </div>
             </div>
           );
@@ -127,74 +126,78 @@ export function Chat({ groupId, threadId, as, initialMessages, emptyText, canMas
         <div ref={bottomRef} />
       </div>
 
-      <div className="sticky bottom-0 -mx-4 bg-gradient-to-t from-frost via-frost/95 to-transparent px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        {error ? (
-          <Alert tone="error" className="mb-2">
-            {error}
-          </Alert>
-        ) : null}
-        {maskNote ? (
-          <p className="mb-2 flex items-center justify-between gap-2 text-sm text-pine-800">
-            <span>{maskNote}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setText(original ?? text);
-                setOriginal(null);
-                setMaskNote(null);
-              }}
-              className="inline-flex shrink-0 items-center gap-1 font-semibold text-pine-700 hover:text-pine-900"
-            >
-              <Undo2 className="size-4" /> {t.chat.unmask}
-            </button>
-          </p>
-        ) : null}
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        >
-          <label htmlFor="chat-input" className="sr-only">
-            {t.chat.placeholder}
-          </label>
-          <textarea
-            id="chat-input"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      <div className="mx-composer">
+        <div className="mx-composer-sheet">
+          <div className="mx-composer-paper zigt">
+            {error ? (
+              <Alert tone="error" className="mb-2">
+                {error}
+              </Alert>
+            ) : null}
+            {maskNote ? (
+              <p className="mb-2 flex items-center justify-between gap-2 text-sm text-pine-800">
+                <span>{maskNote}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setText(original ?? text);
+                    setOriginal(null);
+                    setMaskNote(null);
+                  }}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-1 font-bold text-fir hover:text-fir-dark"
+                >
+                  <Undo2 className="size-4" /> {t.chat.unmask}
+                </button>
+              </p>
+            ) : null}
+            <form
+              className="flex items-end gap-2"
+              onSubmit={(e) => {
                 e.preventDefault();
                 send();
-              }
-            }}
-            rows={1}
-            maxLength={2000}
-            placeholder={t.chat.placeholder}
-            className="max-h-36 min-h-12 flex-1 resize-none rounded-2xl border-0 bg-white px-4 py-3 text-[16px] shadow-sm ring-1 ring-pine-900/15 focus:ring-2 focus:ring-pine-600 focus:outline-none"
-          />
-          {canMask && as === "santa" ? (
-            <button
-              type="button"
-              onClick={mask}
-              disabled={!text.trim() || masking || pending}
-              aria-label={t.chat.mask}
-              title={t.chat.mask}
-              className={buttonClass("secondary", "md", "size-12 !px-0" + (masking ? " animate-pulse" : ""))}
+              }}
             >
-              <VenetianMask className="size-5" />
-            </button>
-          ) : null}
-          <button
-            type="submit"
-            disabled={!text.trim() || pending || masking}
-            aria-label={t.chat.send}
-            className={buttonClass("primary", "md", "size-12 !px-0")}
-          >
-            <SendHorizontal className="size-5" />
-          </button>
-        </form>
+              <label htmlFor="chat-input" className="sr-only">
+                {t.chat.placeholder}
+              </label>
+              <textarea
+                id="chat-input"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send();
+                  }
+                }}
+                rows={1}
+                maxLength={2000}
+                placeholder={t.chat.placeholder}
+                className="mx-input min-w-0 flex-1"
+              />
+              {canMask && as === "santa" ? (
+                <button
+                  type="button"
+                  onClick={mask}
+                  disabled={!text.trim() || masking || pending}
+                  aria-label={t.chat.mask}
+                  title={t.chat.mask}
+                  className={buttonClass("secondary", "md", "size-12 shrink-0 !px-0" + (masking ? " animate-pulse" : ""))}
+                >
+                  <VenetianMask className="size-5" />
+                </button>
+              ) : null}
+              <button
+                type="submit"
+                disabled={!text.trim() || pending || masking}
+                aria-label={t.chat.send}
+                className={buttonClass("primary", "md", "size-12 shrink-0 !px-0")}
+              >
+                <SendHorizontal className="size-5" />
+              </button>
+            </form>
+          </div>
+        </div>
       </div>
     </div>
   );
