@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { formatMoney } from "@/lib/format";
+import { WishBox } from "./wishlist/letter";
 
 export type WishlistItem = {
   id: string;
@@ -22,6 +23,7 @@ function safeHref(url: string) {
   }
 }
 
+/** The wishes as lines of a letter: write it inside a `.letter` (see LetterSheet). */
 export function WishlistItems({
   items,
   linkLabel,
@@ -32,36 +34,28 @@ export function WishlistItems({
   action?: (item: WishlistItem) => ReactNode;
 }) {
   return (
-    <ul className="space-y-2">
+    <ul className="wl-lines">
       {items.map((item) => {
         const href = item.url ? safeHref(item.url) : null;
         return (
-          <li key={item.id} className="flex items-start gap-3 rounded-2xl bg-white p-3 ring-1 ring-pine-900/10">
-            {item.image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- marketplace CDN only (checked in the DB)
-              <img src={item.image_url} alt="" referrerPolicy="no-referrer" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover" />
-            ) : (
-              <span aria-hidden className="text-xl">🎁</span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="font-bold break-words">{item.title}</p>
-              {item.price && item.currency ? (
-                <p className="text-sm font-semibold text-berry-600">≈ {formatMoney(item.price, item.currency)}</p>
-              ) : null}
-              {item.comment ? <p className="text-sm break-words text-muted">{item.comment}</p> : null}
+          <li key={item.id}>
+            <WishBox />
+            <div className="wl-body">
+              <p className="wl-title">{item.title}</p>
+              {item.price && item.currency ? <p className="wl-meta">≈ {formatMoney(item.price, item.currency)}</p> : null}
+              {item.comment ? <p className="wl-cm">{item.comment}</p> : null}
               {href ? (
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="mt-1 inline-flex max-w-full items-center gap-1 text-sm font-semibold text-pine-700 hover:underline"
-                >
+                <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="wl-link">
                   <ExternalLink className="size-3.5 shrink-0" />
-                  <span className="truncate">{linkLabel}: {new URL(href).hostname}</span>
+                  <span>{linkLabel}: {new URL(href).hostname}</span>
                 </a>
               ) : null}
             </div>
-            {action ? action(item) : null}
+            {item.image_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- marketplace CDN only (checked in the DB)
+              <img src={item.image_url} alt="" referrerPolicy="no-referrer" loading="lazy" className="wl-photo" />
+            ) : null}
+            {action ? <div className="wl-act">{action(item)}</div> : null}
           </li>
         );
       })}
