@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=qqwylrnqxugeqnmvixqi&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching%2Cfeedback%2Cnotebooks&skip_elicitations=execute_sql%2Capply_migration%2Crun_notebook%2Cdelete_notebook"
+    }
+  }
+}
