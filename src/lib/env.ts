@@ -36,6 +36,12 @@ export const serverEnv = {
       ? { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET }
       : null,
   telegramBotToken: () => process.env.TELEGRAM_BOT_TOKEN,
+  /** Bot API access for the bot itself (webhook, notifications); null until token and username are set. */
+  telegram: () => {
+    const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    const username = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
+    return botToken && username ? { botToken, username, apiUrl: "https://api.telegram.org" } : null;
+  },
   telegramGateway: () => ({
     token: process.env.TELEGRAM_GATEWAY_TOKEN,
     /** "console" prints codes to the server log instead of sending them (development). */
