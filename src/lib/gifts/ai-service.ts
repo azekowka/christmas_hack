@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Locale } from "@/i18n";
 import type { Dictionary } from "@/i18n/ru";
-import { AiError, callClaude, isAiEnabled } from "@/lib/ai/claude";
+import { AiError, callModel, isAiEnabled } from "@/lib/ai/model";
 import { generateSwipeCards } from "@/lib/ai/gifts";
 import { takeAiSlot, type AiKind } from "@/lib/ai/rate-limit";
 import type { Database } from "@/lib/database.types";
@@ -49,7 +49,7 @@ export async function aiCardsFor(
       ...group,
     });
     const seenTitles = [...(profile.swipes ?? []).map((s) => s.title), ...queuedTitles];
-    const cards = await generateSwipeCards(callClaude, profile, { count: 8, seenTitles });
+    const cards = await generateSwipeCards(callModel, profile, { count: 8, seenTitles });
     return cards.map((c) => ({
       ...c,
       priceLabel: formatPriceRange(c.priceMin, c.priceMax, group.currency, ctx.locale),

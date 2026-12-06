@@ -8,7 +8,7 @@ import { fmt } from "@/i18n";
 import { giftsExtra } from "@/i18n/extra/gifts";
 import { getI18n, getT } from "@/i18n/server";
 import { formatMoney } from "@/lib/format";
-import { isAiEnabled } from "@/lib/ai/claude";
+import { isAiEnabled } from "@/lib/ai/model";
 import { GiftIdeaListSchema, type GiftIdea } from "@/lib/ai/gifts";
 import { getGroupContext, getMyExchange } from "@/lib/groups";
 import { loadSwipes } from "@/lib/gifts/profile";

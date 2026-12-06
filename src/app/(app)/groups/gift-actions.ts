@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { getI18n, getT } from "@/i18n/server";
 import { requireUser } from "@/lib/auth";
-import { callClaude } from "@/lib/ai/claude";
+import { callModel } from "@/lib/ai/model";
 import { generateGiftIdeas, generateSantaSummary } from "@/lib/ai/gifts";
 import type { ActionState } from "@/lib/errors";
 import { formatPriceRange } from "@/lib/format";
@@ -143,7 +143,7 @@ export async function draftSummary(groupId: string): Promise<AiResult<string>> {
   }
   return withAi({ supabase, t, locale }, "summary", async () => {
     const profile = await loadGiftProfile(supabase, { groupId, userId: user.id, locale, ...group });
-    return generateSantaSummary(callClaude, { ...profile, summary: null });
+    return generateSantaSummary(callModel, { ...profile, summary: null });
   });
 }
 
@@ -174,7 +174,7 @@ export async function suggestGiftIdeas(groupId: string): Promise<ActionState> {
 
   const result = await withAi({ supabase, t, locale }, "gift_ideas", async () => {
     const profile = await loadGiftProfile(supabase, { groupId, userId: receiverId, locale, ...group });
-    return generateGiftIdeas(callClaude, profile);
+    return generateGiftIdeas(callModel, profile);
   });
   if (!result.ok) return { error: result.error };
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { getI18n, getT } from "@/i18n/server";
-import { isAiEnabled } from "@/lib/ai/claude";
+import { isAiEnabled } from "@/lib/ai/model";
 import { formatMoney, formatPriceRange } from "@/lib/format";
 import { getGroupContext } from "@/lib/groups";
 import { GIFT_BANK } from "@/lib/gifts/bank";

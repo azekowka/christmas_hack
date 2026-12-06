@@ -652,7 +652,7 @@ const en: Dictionary = {
           "How you'd like to receive the gift (e.g. a pickup point address) — only your Santa sees it; deleted 7 days after the exchange.",
           "Corporate mode: e-mails on the invitation list are visible to the organizer only and deleted 30 days after the exchange.",
           "Gift swipe: which cards you liked or swiped away, and your note for your Santa — only you and your Secret Santa can see them; deleted together with the group.",
-          "AI suggestions: only when you or your Santa press an AI button, your wishlist, interests, swipes and note (no name or e-mail) are sent to Anthropic (the Claude model) to come up with ideas. Anthropic does not use this data to train models. Ideas for a recipient are visible only to their Santa.",
+          "AI suggestions: only when you or your Santa press an AI button, your wishlist, interests, swipes and note (no name or e-mail) are sent to Anthropic to come up with ideas. Anthropic does not use this data to train models. Ideas for a recipient are visible only to their Santa.",
         ],
       },
       {
@@ -677,8 +677,8 @@ const en: Dictionary = {
         items: [
           "In a Supabase (PostgreSQL) database over encrypted connections (HTTPS/TLS).",
           "Notification e-mails are sent through a mail service only to your own address; you can turn them off in your profile.",
-          "If a Santa taps “Mask my writing style”, that message is sent to Anthropic (Claude) to be rewritten. We don't store the original.",
-          "If a Santa taps “Find gifts”, the recipient's wishlist (without their name) is sent to Anthropic (Claude) to search Kaspi and Wildberries.",
+          "If a Santa taps “Mask my writing style”, that message is sent to Anthropic to be rewritten. We don't store the original.",
+          "If a Santa taps “Find gifts”, the recipient's wishlist (without their name) is sent to Anthropic to search Kaspi and Wildberries.",
           "Cookies are used only to keep you logged in (session) and to remember your language.",
         ],
       },

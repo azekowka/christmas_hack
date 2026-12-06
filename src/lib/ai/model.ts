@@ -36,7 +36,7 @@ export type StructuredRequest<S extends z.ZodType> = {
 /** The one seam to the model: a prompt in, a schema-validated object out. */
 export type StructuredCall = <S extends z.ZodType>(req: StructuredRequest<S>) => Promise<z.infer<S>>;
 
-export const callClaude: StructuredCall = async (req) => {
+export const callModel: StructuredCall = async (req) => {
   if (!isAiEnabled()) throw new AiError("ai_disabled");
   try {
     const response = await getClient().beta.messages.parse({

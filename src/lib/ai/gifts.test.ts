@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StructuredCall, StructuredRequest } from "./claude";
+import type { StructuredCall, StructuredRequest } from "./model";
 import {
   generateGiftIdeas,
   generateSantaSummary,

@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Locale } from "@/i18n";
 import { aiCardKey, isGiftCategory } from "@/lib/gifts/deck";
 import { GIFT_CATEGORIES, type GiftCard, type SwipeVerdict } from "@/lib/gifts/types";
-import type { StructuredCall } from "./claude";
+import type { StructuredCall } from "./model";
 
 const LANGUAGE: Record<Locale, string> = {
   ru: "Russian",

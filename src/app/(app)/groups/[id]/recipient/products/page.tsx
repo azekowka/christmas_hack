@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * The Santa's product round: real products for what the recipient liked and
- * for Claude's latest ideas about them. Right sets a product aside
+ * for the latest AI ideas about them. Right sets a product aside
  * (santa_product_saves), which only this Santa ever sees.
  */
 export default async function SantaRoundPage({ params }: PageProps<"/groups/[id]/recipient/products">) {

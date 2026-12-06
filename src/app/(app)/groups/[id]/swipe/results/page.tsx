@@ -8,7 +8,7 @@ import { ProductStrip } from "@/components/product-strip";
 import { giftsExtra } from "@/i18n/extra/gifts";
 import { productsExtra } from "@/i18n/extra/products";
 import { getI18n, getT } from "@/i18n/server";
-import { isAiEnabled } from "@/lib/ai/claude";
+import { isAiEnabled } from "@/lib/ai/model";
 import { formatMoney } from "@/lib/format";
 import { getGroupContext } from "@/lib/groups";
 import { categoryWeights, isGiftCategory, rankLikes } from "@/lib/gifts/deck";
