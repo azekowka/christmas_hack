@@ -40,12 +40,12 @@ pick the gift, and on exchange day reveal yourself if you feel like it.
 Only the giver knows who they're giving to. Not even the organizer can see the pairs, and the database
 enforces that, not the interface.
 
-Contents: [how it works](#-how-it-works) · [tour](#-a-tour-of-the-app) · [features](#-features) ·
-[keeping the secret](#-how-we-keep-the-secret) · [the draw](#-a-fair-draw) · [run locally](#-run-locally) ·
-[configuration](#%EF%B8%8F-configuration) · [tests](#-tests) · [deploy](#%EF%B8%8F-deploy) ·
-[repo layout](#-repo-layout)
+Contents: [how it works](#how-it-works) · [tour](#a-tour-of-the-app) · [features](#features) ·
+[keeping the secret](#how-we-keep-the-secret) · [the draw](#a-fair-draw) · [run locally](#run-locally) ·
+[configuration](#configuration) · [tests](#tests) · [deploy](#deploy) ·
+[repo layout](#repo-layout)
 
-## 🎄 How it works
+## How it works
 
 <p align="center"><img src="docs/screenshots/02-how-it-works-en.webp" alt="Six steps: group, invite, wishlists, draw, chat, exchange" width="900"></p>
 
@@ -56,7 +56,7 @@ Contents: [how it works](#-how-it-works) · [tour](#-a-tour-of-the-app) · [feat
 5. **Anonymous chat.** Ask your recipient for details: all they see is "Secret Santa".
 6. **Exchange day.** Mark the gift as bought and received, and reveal yourself on the big day if you want.
 
-## 🎁 A tour of the app
+## A tour of the app
 
 The interface is built for phones first, so the screenshots below are from a phone too.
 Everything is styled like a holiday parcel: kraft paper, tags, stamps and ribbons.
@@ -96,39 +96,39 @@ wishlist, swipes and budget.
 Revealing is optional: every Santa decides for themselves. Those who do appear on the "Gift wall",
 where the recipient can add a photo of the gift and say thank you.
 
-## ✨ Features
+## Features
 
 **The essentials**
 
 | What | How it works |
 |---|---|
-| 🔐 **Sign-in** | Email and password, phone (the code arrives in Telegram), Telegram, Google. Several methods can be linked to one account. |
-| 👥 **Groups** | Be in several groups at once. Invite by link or code, see who joined. The organizer can change the code, remove a member or delete the group. |
-| 📝 **Wishlist** | Wishes with links, interests, sizes and "please don't give me". Paste a Kaspi, Wildberries or Ozon link and the title, photo and price fill in by themselves. |
-| 🎲 **The draw** | Runs on the server, on schedule or at the press of a button. Nobody gives to themselves; everyone gives and receives exactly one gift. Exclusions for couples, families or coworkers from one department. |
-| 💬 **Anonymous chat** | Separate real-time threads with your recipient and with your Santa. |
-| 📦 **Status** | "Gift bought" and "gift received". Everyone sees only the overall numbers. |
-| 🔔 **Notifications** | An in-app bell, email and Telegram messages: the draw, new messages, reminders 3 days before, the day before and on exchange day. |
-| 🎉 **The reveal** | From exchange day on, each Santa may reveal themselves if they want to. |
-| 🔁 **Someone left?** | The chain rebuilds itself so nobody is left without a gift. |
-| 🌍 **Languages** | Русский, қазақша, English. Emails go out in the recipient's language. |
-| 📱 **Phone and Telegram** | Mobile-first, a PWA and a Telegram Mini App: open your group right from the bot. |
+| **Sign-in** | Email and password, phone (the code arrives in Telegram), Telegram, Google. Several methods can be linked to one account. |
+| **Groups** | Be in several groups at once. Invite by link or code, see who joined. The organizer can change the code, remove a member or delete the group. |
+| **Wishlist** | Wishes with links, interests, sizes and "please don't give me". Paste a Kaspi, Wildberries or Ozon link and the title, photo and price fill in by themselves. |
+| **The draw** | Runs on the server, on schedule or at the press of a button. Nobody gives to themselves; everyone gives and receives exactly one gift. Exclusions for couples, families or coworkers from one department. |
+| **Anonymous chat** | Separate real-time threads with your recipient and with your Santa. |
+| **Status** | "Gift bought" and "gift received". Everyone sees only the overall numbers. |
+| **Notifications** | An in-app bell, email and Telegram messages: the draw, new messages, reminders 3 days before, the day before and on exchange day. |
+| **The reveal** | From exchange day on, each Santa may reveal themselves if they want to. |
+| **Someone left?** | The chain rebuilds itself so nobody is left without a gift. |
+| **Languages** | Русский, қазақша, English. Emails go out in the recipient's language. |
+| **Phone and Telegram** | Mobile-first, a PWA and a Telegram Mini App: open your group right from the bot. |
 
 **Bonus features**
 
 | What | How it works |
 |---|---|
-| 💝 **Gift swipe and AI picks** | Swipe ready-made ideas, AI suggestions for Santa, and a note to Santa from the recipient. |
-| 🛍 **Wildberries and Ozon products** | Live search and a deck of real products within the budget, with one-tap "Add to wishlist" and "Save for later". |
-| 🎭 **Style mask** | AI rewrites Santa's message in neutral words, so nobody recognizes them by their pet phrases and emoji. |
-| 😈 **Grinch** | A White Elephant bonus round: everyone brings a funny gift, then you either open a box or steal someone else's. |
-| 🔗 **Verifiable draw** | A fingerprint of all pairs goes to the Bitcoin blockchain via OpenTimestamps. Anyone can check that their pair was never swapped. |
-| 📸 **Thank-you and gift photo** | The recipient thanks their Santa and adds a photo. The group sees it on the "Gift wall" after the reveal. |
-| 🤝 **Group gifts** | Chip in for something big. The person it's for never sees the collection. |
-| 🚚 **Anonymous delivery** | The recipient says where they'd like to pick up the gift; Santa leaves a note and a pickup code without their name. |
-| 🏢 **Company mode** | Import staff from CSV (Excel, Google Sheets), send invitations, set departments and the "no gifts within a department" rule. |
+| **Gift swipe and AI picks** | Swipe ready-made ideas, AI suggestions for Santa, and a note to Santa from the recipient. |
+| **Wildberries and Ozon products** | Live search and a deck of real products within the budget, with one-tap "Add to wishlist" and "Save for later". |
+| **Style mask** | AI rewrites Santa's message in neutral words, so nobody recognizes them by their pet phrases and emoji. |
+| **Grinch** | A White Elephant bonus round: everyone brings a funny gift, then you either open a box or steal someone else's. |
+| **Verifiable draw** | A fingerprint of all pairs goes to the Bitcoin blockchain via OpenTimestamps. Anyone can check that their pair was never swapped. |
+| **Thank-you and gift photo** | The recipient thanks their Santa and adds a photo. The group sees it on the "Gift wall" after the reveal. |
+| **Group gifts** | Chip in for something big. The person it's for never sees the collection. |
+| **Anonymous delivery** | The recipient says where they'd like to pick up the gift; Santa leaves a note and a pickup code without their name. |
+| **Company mode** | Import staff from CSV (Excel, Google Sheets), send invitations, set departments and the "no gifts within a department" rule. |
 
-## 🔒 How we keep the secret
+## How we keep the secret
 
 The app's main promise: **only the giver knows who they're giving to.** That's why protection lives in
 the database itself, not in the buttons of the interface.
@@ -160,7 +160,7 @@ can't find out their Santa too early, and the draw can't be forged.
 - **Your account is deleted completely** from the profile page: the group passes to the next member, pairs
   are rebuilt, photos and messages are removed. Privacy policy: `/privacy`.
 
-## 🎲 A fair draw
+## A fair draw
 
 The code is in [`src/lib/draw/algorithm.ts`](src/lib/draw/algorithm.ts), with tests next to it.
 
@@ -177,7 +177,7 @@ The code is in [`src/lib/draw/algorithm.ts`](src/lib/draw/algorithm.ts), with te
 The scheduled draw is started by the `/api/cron` job, and also by any member who opens the app at that
 moment.
 
-## 🧩 How it fits together
+## How it fits together
 
 ```
 Browser / Telegram Mini App (Next.js 16, React 19, Tailwind 4)
@@ -197,7 +197,7 @@ Supabase
  └─ Storage: avatars and private gift photos
 ```
 
-## 🚀 Run locally
+## Run locally
 
 You need Node.js 22+ and Docker (for local Supabase).
 
@@ -252,7 +252,7 @@ After changing migrations:
 npm run db:reset && npm run db:types
 ```
 
-## ⚙️ Configuration
+## Configuration
 
 Each integration is switched on by its own variable. Without it, the app simply hides that button.
 
@@ -322,7 +322,7 @@ node scripts/prewarm-products.mjs http://localhost:3000 --mp=wb,ozon
 
 </details>
 
-## 🧪 Tests
+## Tests
 
 ```bash
 npm run typecheck && npm run lint
@@ -342,7 +342,7 @@ npm run test:db
 | `npm run test:db` | 51 tests against a real Supabase: RLS, pair anonymity, chat, photos, group gifts, Grinch, the verifiable draw, account deletion |
 | `npm run test:auth` | email, phone and Telegram sign-in against a real database (needs `DATABASE_URL` and `ADMIN_DATABASE_URL`) |
 
-## ☁️ Deploy
+## Deploy
 
 The app runs on **Vercel + Supabase**.
 
@@ -369,7 +369,7 @@ The endpoint is idempotent:
 curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron
 ```
 
-## 🗂 Repo layout
+## Repo layout
 
 | Path | What lives there |
 |---|---|
@@ -387,8 +387,6 @@ curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron
 | `tests/db`, `tests/auth` | security and sign-in tests against a real database |
 
 ---
-
-<p align="center">🎅 🎁 🎄</p>
 
 <p align="center"><b>Team 113's entry for the Christmas Hackathon by Terricon Valley & Tomorrow School</b></p>
 
