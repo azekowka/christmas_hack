@@ -7,10 +7,16 @@ export type ProductPreview = {
   currency: "KZT" | "RUB" | null;
 };
 
-type ShopLink = { shop: "wb"; id: number } | { shop: "kaspi"; id: string; slug: string };
+export type ShopLink =
+  | { shop: "wb"; id: number }
+  | { shop: "kaspi"; id: string; slug: string }
+  | { shop: "ozon"; id: string; slug: string };
 
 // Only these hosts are ever fetched, so a pasted link can't make the server call anything else.
 export function parseShopLink(raw: string): ShopLink | null {
+  // a bare Wildberries article, as people copy it from the card: "418367097" or "Артикул: 418367097"
+  const article = raw.trim().match(/^(?:арт(?:икул)?\.?\s*:?\s*)?(\d{6,12})$/i)?.[1];
+  if (article) return { shop: "wb", id: Number(article) };
   let url: URL;
   try {
     url = new URL(raw.trim());
@@ -27,7 +33,23 @@ export function parseShopLink(raw: string): ShopLink | null {
     const m = url.pathname.match(/\/shop\/p\/([a-z0-9-]*?)-?(\d{5,12})\/?$/);
     return m ? { shop: "kaspi", id: m[2], slug: m[1] } : null;
   }
+  if (host === "ozon.ru" || host === "ozon.kz") {
+    const m = url.pathname.match(/^\/product\/([a-z0-9-]*?)-?(\d{5,20})\/?$/);
+    return m ? { shop: "ozon", id: m[2], slug: m[1] } : null;
+  }
   return null;
+}
+
+/** Key of the product in public.marketplace_products ("wb:123"), if that shop is searched there. */
+export function catalogKey(link: ShopLink): string | null {
+  return link.shop === "kaspi" ? null : `${link.shop}:${link.id}`;
+}
+
+/** A link to the product page, for a pasted article number that has none. */
+export function productPageUrl(link: ShopLink): string {
+  if (link.shop === "wb") return `https://global.wildberries.ru/catalog/${link.id}/detail.aspx`;
+  if (link.shop === "ozon") return `https://www.ozon.ru/product/${link.slug ? `${link.slug}-` : ""}${link.id}/`;
+  return `https://kaspi.kz/shop/p/${link.slug ? `${link.slug}-` : ""}${link.id}/`;
 }
 
 const get = (url: string, fetcher: typeof fetch, init?: RequestInit) =>
@@ -100,9 +122,18 @@ async function kaspi(link: { id: string; slug: string }, fetcher: typeof fetch):
   }
 }
 
+// Ozon answers bots with a challenge page; the slug is all we have without the product search cache.
+const ozon = (link: { id: string; slug: string }): ProductPreview => ({
+  title: link.slug ? link.slug.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) : `Ozon ${link.id}`,
+  imageUrl: null,
+  price: null,
+  currency: null,
+});
+
 export async function fetchProductPreview(raw: string, fetcher: typeof fetch = fetch): Promise<ProductPreview | null> {
   const link = parseShopLink(raw);
   if (!link) return null;
-  const preview = link.shop === "wb" ? await wildberries(link.id, fetcher) : await kaspi(link, fetcher);
+  const preview =
+    link.shop === "wb" ? await wildberries(link.id, fetcher) : link.shop === "ozon" ? ozon(link) : await kaspi(link, fetcher);
   return { ...preview, title: preview.title.slice(0, 200) };
 }

@@ -1,6 +1,8 @@
-import { ExternalLink, Lightbulb, Star, Heart } from "lucide-react";
-import { Alert, Badge, Sticker } from "@/components/ui";
+import { ExternalLink, Layers, Lightbulb, Star, Heart } from "lucide-react";
+import { ProductStrip } from "@/components/product-strip";
+import { Alert, Badge, LinkButton, Sticker } from "@/components/ui";
 import { fmt, type Locale } from "@/i18n";
+import { productsExtra } from "@/i18n/extra/products";
 import type { Dictionary } from "@/i18n/ru";
 import type { GiftIdea } from "@/lib/ai/gifts";
 import { formatMoney } from "@/lib/format";
@@ -13,7 +15,15 @@ import { Notebook } from "./notebook";
 type Common = { t: Dictionary; locale: Locale; currency: string };
 
 /** What the recipient told us through the gift swipe: their note, weighted likes and dislikes. */
-export function RecipientTaste({ t, locale, currency, swipes, note }: Common & { swipes: SwipeRow[]; note: string | null }) {
+export function RecipientTaste({
+  t,
+  locale,
+  currency,
+  swipes,
+  note,
+  roundHref,
+}: Common & { swipes: SwipeRow[]; note: string | null; /** the Santa's product round, when there is something to draw from */ roundHref?: string }) {
+  const px = productsExtra[locale];
   const liked = rankLikes(swipes).slice(0, 8);
   const disliked = swipes.filter((s) => s.verdict === "dislike").slice(-8).reverse();
   const top = topCategories(categoryWeights(swipes));
@@ -61,6 +71,15 @@ export function RecipientTaste({ t, locale, currency, swipes, note }: Common & {
               ))}
             </ul>
           ) : null}
+          {roundHref && liked.some((s) => s.category !== "experience") ? (
+            <div>
+              <p className="mb-2 text-sm text-pine-800">{px.santaRoundCtaText}</p>
+              <LinkButton href={roundHref} variant="primary" className="w-full">
+                <Layers className="size-4" aria-hidden />
+                {px.santaRoundCta}
+              </LinkButton>
+            </div>
+          ) : null}
           {disliked.length > 0 ? (
             <div>
               <p className="label9 mb-1.5">{t.gifts.avoidTitle}</p>
@@ -86,8 +105,10 @@ export function GiftIdeas({
   ideas,
   aiEnabled,
   thinProfile,
-}: Common & { groupId: string; ideas: GiftIdea[]; aiEnabled: boolean; thinProfile: boolean }) {
+  savedKeys = [],
+}: Common & { groupId: string; ideas: GiftIdea[]; aiEnabled: boolean; thinProfile: boolean; savedKeys?: string[] }) {
   const money = (n: number) => formatMoney(n, currency, locale);
+  const px = productsExtra[locale];
   return (
     <Notebook title={t.gifts.helperTitle} icon={<Lightbulb />}>
       <p className="mt-2 mb-3 text-sm text-pine-800">{t.gifts.helperText}</p>
@@ -126,9 +147,23 @@ export function GiftIdeas({
                       <ExternalLink className="size-3.5" />
                     </a>
                   </div>
+                  <ProductStrip
+                    groupId={groupId}
+                    query={idea.searchQuery || idea.title}
+                    budget={idea.priceMax}
+                    mode="santa"
+                    savedKeys={savedKeys}
+                    heading={<span className="font-mono text-xs font-bold tracking-wider text-pine-800 uppercase">{px.ideaProducts}</span>}
+                  />
                 </li>
               ))}
             </ol>
+          ) : null}
+          {ideas.length > 0 ? (
+            <LinkButton href={`/groups/${groupId}/recipient/products`} variant="secondary" className="mb-3 w-full">
+              <Layers className="size-4" aria-hidden />
+              {px.santaRoundCta}
+            </LinkButton>
           ) : null}
           <IdeasButton groupId={groupId} hasIdeas={ideas.length > 0} />
         </>

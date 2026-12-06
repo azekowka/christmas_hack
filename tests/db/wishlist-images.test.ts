@@ -27,11 +27,18 @@ describe.skipIf(process.env.RUN_DB_TESTS !== "1" || !ADMIN_DB)("wishlist item im
   it("accepts marketplace CDN images only", async () => {
     expect(await insert("https://basket-12.wbbasket.ru/vol1804/part180445/180445466/images/big/1.webp")).toBe("23503");
     expect(await insert("https://resources.cdn-kaspi.kz/img/m/p/abc.jpg")).toBe("23503");
+    // product search: WB regional CDN and Ozon images
+    expect(await insert("https://alm-basket-cdn-04.geobasket.net/vol4183/part418367/418367097/images/c516x688/1.webp")).toBe("23503");
+    expect(await insert("https://ir.ozone.ru/s3/multimedia-1-x/wc1000/7000000000.jpg")).toBe("23503");
+    expect(await insert("https://cdn1.ozone.ru/s3/multimedia-x/7000.jpg")).toBe("23503");
     for (const bad of [
       "https://tracker.example/pixel.gif",
       "http://basket-12.wbbasket.ru/x.webp",
       "https://basket-12.wbbasket.ru.evil.com/x.webp",
       "https://resources.cdn-kaspi.kz.evil.com/x.jpg",
+      "https://evil.geobasket.net.evil.com/x.jpg",
+      "https://a.b.geobasket.net/x.jpg",
+      "https://ir.ozone.ru.evil.com/x.jpg",
     ]) {
       expect(await insert(bad)).toBe("23514");
     }
