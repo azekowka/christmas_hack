@@ -3,9 +3,9 @@ import type { Dictionary } from "./ru";
 /** English dictionary. Same shape as ru.ts (checked by the Dictionary type). */
 const en: Dictionary = {
   meta: {
-    title: "Secret Santa — gift exchange",
+    title: "Secret Santa: gift exchange",
     description:
-      "Create a group, invite friends, run a fair draw and chat anonymously. No paper slips, no mix-ups.",
+      "Run your Secret Santa online. Create a group, invite friends, and chat anonymously while the app runs a fair draw.",
   },
   brand: "Secret Santa",
   common: {
@@ -44,16 +44,16 @@ const en: Dictionary = {
   landing: {
     hero: "Secret Santa without paper slips and mix-ups",
     subtitle:
-      "Create a group and invite friends with a link — the app runs a fair draw, keeps everyone anonymous and reminds you about the exchange day.",
+      "Create a group and invite friends with a link. The app runs a fair draw, keeps everyone anonymous, and reminds you before exchange day.",
     start: "Start for free",
     login: "I already have an account",
     stepsTitle: "How it works",
     steps: [
       { icon: "", title: "Create a group", text: "Name, budget, draw date and exchange day." },
-      { icon: "", title: "Invite friends", text: "Send a link or a code — people join in a couple of taps." },
+      { icon: "", title: "Invite friends", text: "Send a link or a code. People join in a couple of taps." },
       { icon: "", title: "Fill in wishlists", text: "What you'd love, what not to give, sizes and links." },
-      { icon: "", title: "The draw", text: "Fair and server-side. You can stop couples from drawing each other." },
-      { icon: "", title: "Anonymous chat", text: "Ask your recipient for details — they won't know it's you." },
+      { icon: "", title: "The draw", text: "The server runs the draw. You can stop couples from drawing each other." },
+      { icon: "", title: "Anonymous chat", text: "Ask your recipient for details. They won't know it's you." },
       { icon: "", title: "Exchange", text: "Mark “bought” and “received”, and reveal yourself on the day." },
     ],
     eyebrow: "Free and online",
@@ -66,7 +66,7 @@ const en: Dictionary = {
       },
       {
         q: "Will the organizer know who gives to whom?",
-        a: "No. The organizer plays too and only sees overall progress without names. Only the giver knows their pair — this is enforced on the server.",
+        a: "No. The organizer takes part too and sees only overall progress, with no names. Only the giver knows their pair, and the server enforces that.",
       },
       {
         q: "Can I stop couples from drawing each other?",
@@ -74,7 +74,7 @@ const en: Dictionary = {
       },
       {
         q: "How do I find out what my recipient wants?",
-        a: "Write to them in the anonymous chat — they only see “Secret Santa”. Everyone also has a wishlist with ideas, sizes and a “please don't give” list.",
+        a: "Write to them in the anonymous chat. They only see “Secret Santa”. Everyone also has a wishlist with ideas, sizes, and a “please don't give” list.",
       },
       {
         q: "What if someone leaves after the draw?",
@@ -86,7 +86,7 @@ const en: Dictionary = {
       },
       {
         q: "Does it work for a big company?",
-        a: "Yes. Upload your staff list from a CSV — invitations go out by e-mail, and colleagues from the same department won't draw each other if you choose so. A group can have up to 500 people.",
+        a: "Yes. Upload your staff list as a CSV. Invitations go out by e-mail, and if you choose, colleagues from the same department won't draw each other. A group can have up to 500 people.",
       },
       {
         q: "Can we chip in for a joint gift?",
@@ -94,9 +94,9 @@ const en: Dictionary = {
       },
     ],
     finalTitle: "Ready to throw a party?",
-    privacyTitle: "Truly anonymous",
+    privacyTitle: "Pairs stay private",
     privacyText:
-      "Only the giver knows who they give to. Even the organizer can't see the pairs — this is enforced on the server, not just hidden in the interface.",
+      "Only the giver knows who they give to. The organizer can't see the pairs either, because the server enforces this rule.",
   },
   auth: {
     loginTitle: "Log in",
@@ -195,7 +195,7 @@ const en: Dictionary = {
     currency: "Currency",
     drawAt: "Draw date and time",
     drawAtHint: "The draw runs automatically at this time. The organizer can also start it earlier.",
-    drawAtLocked: "The draw is done — its date can no longer change",
+    drawAtLocked: "The draw is done, so its date can no longer change",
     exchangeDate: "Gift exchange date",
     submitCreate: "Create group",
     submitSave: "Save changes",
@@ -226,10 +226,10 @@ const en: Dictionary = {
     editWishlist: "Edit wishlist",
     drawTitle: "The draw",
     drawNeedMore: "At least 3 members are needed. Now: {count}.",
-    drawReady: "All set! Run the draw now or wait for the scheduled time.",
+    drawReady: "The group is ready. Run the draw now or wait for the scheduled time.",
     drawNow: "Run the draw",
     drawConfirm: "Run the draw now? After it nobody new can join.",
-    drawWaiting: "Waiting for the draw — it runs on {date}. The organizer can run it earlier.",
+    drawWaiting: "The draw runs on {date}. The organizer can run it earlier.",
     drawErrorTitle: "The automatic draw didn't run",
     exclusionsLink: "Exclusions ({count})",
     youGiveTo: "You are the Secret Santa for",
@@ -247,11 +247,11 @@ const en: Dictionary = {
     unread: "{count} new",
     noAssignment: "You have no pair: someone may have left after the draw. Please contact the organizer.",
     progressTitle: "Group progress",
-    progressHint: "Totals only — no names or pairs",
+    progressHint: "Totals only, with no names or pairs",
     progressBought: "Gifts bought",
     progressReceived: "Gifts received",
     revealTitle: "The reveal",
-    revealText: "Today you can tell who you gave a gift to. It's optional — everyone decides for themselves.",
+    revealText: "Today you can say who you gave a gift to. It's optional, and everyone decides for themselves.",
     revealBefore: "On exchange day ({date}) every Santa can choose to reveal themselves.",
     revealButton: "Reveal that it was me",
     revealConfirm: "Your recipient and the whole group will see that you were their Santa. Continue?",
@@ -271,7 +271,7 @@ const en: Dictionary = {
     giftSentBadge: "Sent",
     santaNote: "Note from Santa",
     pickupCode: "Pickup code",
-    pickupCodeHint: "Give this code when you pick up the gift — the box is labelled with it.",
+    pickupCodeHint: "Give this code when you pick up the gift. The box is labelled with it.",
     giftWallTitle: "Gift wall",
     giftWallText: "Revealed pairs, photos and thank-yous.",
     poolsTitle: "Joint gifts",
