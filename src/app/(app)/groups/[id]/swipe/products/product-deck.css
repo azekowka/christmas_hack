@@ -1,0 +1,91 @@
+/* Product round: the swipe tag with a real product photo pinned on the kraft (prefix pd-). */
+
+.pd-art {
+  padding-top: 0;
+}
+/* inset box first, the photo keeps its 3:4 inside it and is cropped if the tag is narrow */
+.pd-frame {
+  position: absolute;
+  inset: 32px 14px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.pd-photo {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #fff;
+  border: 5px solid #fffdf8;
+  border-radius: 2px;
+  box-shadow: 0 6px 8px rgb(0 0 0 / 0.32);
+  rotate: -1.5deg;
+  -webkit-user-drag: none;
+}
+.pd-nophoto {
+  width: 56px;
+  height: 56px;
+  color: var(--color-pine-700);
+}
+/* the tag's cut corners would clip badges in the top corners */
+.pd-art .ps-mp {
+  top: auto;
+  bottom: 12px;
+  left: 12px;
+  z-index: 2;
+}
+.pd-art .ps-off {
+  left: auto;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+}
+.pd-because {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pd-title {
+  font-size: 17px;
+}
+.pd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 6px;
+}
+.pd-meta .sw-price {
+  margin-top: 0;
+}
+.pd-old {
+  font: 500 12px / 1.2 var(--font-mono);
+  color: var(--color-muted);
+}
+.pd-rating {
+  font: 600 12px / 1.2 var(--font-mono);
+  color: var(--color-pine-800);
+}
+.pd-open {
+  display: grid;
+  place-items: center;
+}
+.pd-keys .sw-key {
+  width: 5.25rem;
+}
+.pd-wait .sw-card {
+  cursor: default;
+}
+.pd-ghost {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 28px;
+  text-align: center;
+  color: var(--color-pine-800);
+  font: 600 13px / 1.35 var(--font-mono);
+}

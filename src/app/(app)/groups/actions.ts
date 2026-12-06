@@ -17,8 +17,9 @@ import { rankLikes } from "@/lib/gifts/deck";
 import { withAi } from "@/lib/gifts/ai-service";
 import { loadSwipes } from "@/lib/gifts/profile";
 import { isUuid } from "@/lib/groups";
-import { fetchProductPreview, type ProductPreview } from "@/lib/marketplace";
+import { catalogKey, fetchProductPreview, parseShopLink, productPageUrl, type ProductPreview } from "@/lib/marketplace";
 import { removeGiftPhotos } from "@/lib/photos";
+import { isMarketplaceImage } from "@/lib/products/normalize";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertUuid, fail, fieldErrors, refreshGroup, sendEmailsLater } from "./action-utils";
 
@@ -290,7 +291,7 @@ const itemSchema = z.object({
   image_url: z
     .string()
     .transform((v) => (v === "" ? null : v))
-    .refine((v) => v === null || /^https:\/\/(basket-\d{2}\.wbbasket\.ru|resources\.cdn-kaspi\.kz)\//.test(v), "url"),
+    .refine((v) => v === null || isMarketplaceImage(v), "url"),
   price: z.coerce.number().int().min(0).max(100_000_000).transform((v) => v || null),
   currency: z.enum(["", "KZT", "RUB"]).transform((v) => v || null),
 });
@@ -299,10 +300,13 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
   assertUuid(groupId);
   const t = await getT();
   const { user, supabase } = await requireUser();
+  // a WB article number typed instead of a link becomes the product page
+  const rawUrl = String(formData.get("url") ?? "").trim();
+  const article = rawUrl && !/^https?:\/\//i.test(rawUrl) ? parseShopLink(rawUrl) : null;
   const parsed = itemSchema.safeParse({
     title: formData.get("title") ?? "",
     comment: formData.get("comment") ?? "",
-    url: formData.get("url") ?? "",
+    url: article ? productPageUrl(article) : rawUrl,
     image_url: formData.get("image_url") ?? "",
     price: formData.get("price") ?? "",
     currency: formData.get("currency") ?? "",
@@ -328,20 +332,40 @@ export async function addWishlistItem(groupId: string, _: ActionState, formData:
 // shortcut: in-memory per server instance, fine until someone scripts it
 const previewHits = new Map<string, number[]>();
 
-export async function previewProductLink(url: string): Promise<{ preview?: ProductPreview; error?: string }> {
+export async function previewProductLink(url: string): Promise<{ preview?: ProductPreview; url?: string; error?: string }> {
   const t = await getT();
-  const { user } = await requireUser();
+  const { user, supabase } = await requireUser();
   const now = Date.now();
   const hits = (previewHits.get(user.id) ?? []).filter((at) => now - at < 60_000);
   if (hits.length >= 20) return { error: t.errors.rate_limited };
   previewHits.set(user.id, [...hits, now]);
-  try {
-    const preview = await fetchProductPreview(String(url).slice(0, 2000));
-    return preview ? { preview } : { error: t.wishlist.previewUnsupported };
-  } catch (e) {
+  const raw = String(url).slice(0, 2000);
+  const link = parseShopLink(raw);
+  if (!link) return { error: t.wishlist.previewUnsupported };
+  // a bare article number becomes a real link, so the Santa can open it
+  const pageUrl = /^https?:\/\//i.test(raw.trim()) ? undefined : productPageUrl(link);
+  let preview = await fetchProductPreview(raw).catch((e) => {
     console.error("[preview]", e);
-    return { error: t.wishlist.previewFailed };
+    return null;
+  });
+  // products found by the gift search are already in our catalog: use them when the shop gives us less
+  const key = catalogKey(link);
+  if (key && !(preview?.imageUrl && preview.price)) {
+    const { data } = await supabase
+      .from("marketplace_products")
+      .select("title, image_url, price, currency")
+      .eq("key", key)
+      .maybeSingle();
+    if (data) {
+      preview = {
+        title: data.title.slice(0, 200),
+        imageUrl: data.image_url,
+        price: data.price,
+        currency: data.price ? (data.currency === "KZT" ? "KZT" : "RUB") : null,
+      };
+    }
   }
+  return preview ? { preview, url: pageUrl } : { error: t.wishlist.previewFailed };
 }
 
 export async function deleteWishlistItem(groupId: string, itemId: string): Promise<ActionState> {

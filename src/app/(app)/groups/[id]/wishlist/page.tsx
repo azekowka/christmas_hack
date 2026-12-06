@@ -1,10 +1,12 @@
-import { ChevronLeft, Heart, Lock, PackageCheck, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, Heart, Lock, PackageCheck, Plus, Search, Trash2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
+import { ProductSearch } from "@/components/product-strip";
 import { Alert, Card, CardTitle, LinkButton, PageTitle } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { giftsExtra } from "@/i18n/extra/gifts";
+import { productsExtra } from "@/i18n/extra/products";
 import { getI18n } from "@/i18n/server";
 import { getGroupContext } from "@/lib/groups";
 import { deleteWishlistItem } from "../../actions";
@@ -27,6 +29,7 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
   const { welcome } = await searchParams;
   const { t, locale } = await getI18n();
   const x = giftsExtra[locale];
+  const px = productsExtra[locale];
   const { group, user, profile, supabase } = await getGroupContext(id);
 
   const [{ data: items }, { data: info }, { data: delivery }, { data: swipes }] = await Promise.all([
@@ -105,6 +108,12 @@ export default async function WishlistPage({ params, searchParams }: PageProps<"
       </LetterSheet>
 
       <Card className="lay [--d:120ms]">
+        <CardTitle icon={<Search />}>{px.searchTitle}</CardTitle>
+        <p className="mb-3 text-sm text-muted">{px.searchText}</p>
+        <ProductSearch groupId={id} mode="wishlist" />
+      </Card>
+
+      <Card className="lay [--d:160ms]">
         <CardTitle icon={<Plus />}>{x.addWish}</CardTitle>
         <AddItemForm groupId={id} />
       </Card>

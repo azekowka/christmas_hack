@@ -1,12 +1,13 @@
 "use client";
 
 import clsx from "clsx";
-import { Gift, Heart, Loader2, Star, Undo2, X } from "lucide-react";
+import { Gift, Heart, Loader2, ShoppingBag, Star, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { Alert, Badge, Button, EmptyState, Label9, LinkButton, Sticker } from "@/components/ui";
 import { fmt } from "@/i18n";
 import { useT } from "@/i18n/client";
 import { giftsExtra } from "@/i18n/extra/gifts";
+import { productsExtra } from "@/i18n/extra/products";
 import { mergeAiCards, reorderQueue, VERDICT_WEIGHT } from "@/lib/gifts/deck";
 import type { GiftCard, GiftCategory, SwipeVerdict } from "@/lib/gifts/types";
 import { recordSwipe, undoSwipe } from "../../gift-actions";
@@ -298,6 +299,12 @@ export function SwipeDeck(props: Props) {
             <LinkButton href={`/groups/${groupId}/swipe/results`} variant="primary">
               {t.gifts.seeResults}
             </LinkButton>
+            {likes > 0 ? (
+              <LinkButton href={`/groups/${groupId}/swipe/products`} variant="secondary">
+                <ShoppingBag className="size-4" aria-hidden />
+                {productsExtra[locale].roundCta}
+              </LinkButton>
+            ) : null}
           </div>
         </div>
       )}
