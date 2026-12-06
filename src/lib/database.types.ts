@@ -455,6 +455,66 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"marketplace_products": {
+                  Row: {
+                    "brand": string | null,"currency": string,"external_id": string,"image_url": string | null,"key": string,"marketplace": string,"old_price": number | null,"price": number | null,"rating": number | null,"reviews": number | null,"title": string,"updated_at": string,"url": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "brand"?: string | null,"currency": string,"external_id": string,"image_url"?: string | null,"key": string,"marketplace": string,"old_price"?: number | null,"price"?: number | null,"rating"?: number | null,"reviews"?: number | null,"title": string,"updated_at"?: string,"url": string
+                  }
+                  Update: {
+                    "brand"?: string | null,"currency"?: string,"external_id"?: string,"image_url"?: string | null,"key"?: string,"marketplace"?: string,"old_price"?: number | null,"price"?: number | null,"rating"?: number | null,"reviews"?: number | null,"title"?: string,"updated_at"?: string,"url"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"product_queries": {
+                  Row: {
+                    "error": string | null,"finished_at": string | null,"marketplace": string,"product_keys": string[],"query": string,"run_id": string | null,"started_at": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "error"?: string | null,"finished_at"?: string | null,"marketplace": string,"product_keys"?: string[],"query": string,"run_id"?: string | null,"started_at"?: string,"status": string
+                  }
+                  Update: {
+                    "error"?: string | null,"finished_at"?: string | null,"marketplace"?: string,"product_keys"?: string[],"query"?: string,"run_id"?: string | null,"started_at"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"santa_product_saves": {
+                  Row: {
+                    "created_at": string,"giver_id": string,"group_id": string,"product_key": string,"receiver_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"giver_id": string,"group_id": string,"product_key": string,"receiver_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"giver_id"?: string,"group_id"?: string,"product_key"?: string,"receiver_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "santa_product_saves_group_id_giver_id_fkey"
+      columns: ["group_id","giver_id"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    },{
+      foreignKeyName: "santa_product_saves_group_id_receiver_id_fkey"
+      columns: ["group_id","receiver_id"]
+isOneToOne: false
+      referencedRelation: "group_members"
+      referencedColumns: ["group_id","user_id"]
+    },{
+      foreignKeyName: "santa_product_saves_product_key_fkey"
+      columns: ["product_key"]
+isOneToOne: false
+      referencedRelation: "marketplace_products"
+      referencedColumns: ["key"]
+    }
+                  ]
                 },"wishlist_items": {
                   Row: {
                     "comment": string | null,"created_at": string,"currency": string | null,"group_id": string,"id": string,"image_url": string | null,"position": number,"price": number | null,"title": string,"url": string | null,"user_id": string
@@ -635,6 +695,9 @@ isOneToOne: true
                            },
 "set_member_team":
 { Args: { "p_group_id": string,"p_team": string,"p_user_id": string }; Returns: undefined
+                           },
+"claim_product_query":
+{ Args: { "p_marketplace": string,"p_query": string,"p_stale_after"?: unknown }; Returns: boolean
                            },
 "take_ai_slot":
 { Args: { "p_kind": string }; Returns: boolean

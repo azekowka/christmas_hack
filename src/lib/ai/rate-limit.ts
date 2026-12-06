@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 
-export type AiKind = "swipe_cards" | "summary" | "gift_ideas" | "product_picks";
+export type AiKind = "swipe_cards" | "summary" | "gift_ideas" | "product_picks" | "product_search";
 
 /**
  * Takes one AI call slot for the signed-in user, or returns false when a
