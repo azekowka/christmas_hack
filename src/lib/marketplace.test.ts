@@ -15,11 +15,27 @@ describe("parseShopLink", () => {
     });
   });
 
+  it("recognizes Ozon links and a bare Wildberries article number", () => {
+    expect(parseShopLink("https://www.ozon.ru/product/termos-stalnoy-3941676522/?at=abc")).toEqual({
+      shop: "ozon",
+      id: "3941676522",
+      slug: "termos-stalnoy",
+    });
+    expect(parseShopLink("https://ozon.kz/product/3941676522/")).toEqual({ shop: "ozon", id: "3941676522", slug: "" });
+    expect(parseShopLink(" 418367097 ")).toEqual({ shop: "wb", id: 418367097 });
+    expect(parseShopLink("Артикул: 418367097")).toEqual({ shop: "wb", id: 418367097 });
+    expect(parseShopLink("арт. 418367097")).toEqual({ shop: "wb", id: 418367097 });
+  });
+
   it("refuses everything else", () => {
     for (const url of [
       "https://evil.com/catalog/123456/detail.aspx",
       "https://wildberries.ru.evil.com/catalog/123456/",
       "https://kaspi.kz/shop/c/smartphones/",
+      "https://ozon.ru.evil.com/product/x-3941676522/",
+      "https://www.ozon.ru/category/termosy/",
+      "12345",
+      "418367097 и ещё текст",
       "javascript:alert(1)",
       "not a url",
     ]) {
