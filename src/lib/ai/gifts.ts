@@ -202,7 +202,7 @@ For each idea, in ${LANGUAGE[profile.locale]}: title (max 50 characters, no bran
 characters, written to me, the Santa, about the recipient in the third person, pointing to what they said or liked;
 never address the recipient as "you", and avoid gendered word forms because the gender is unknown, e.g. "Есть в
 вишлисте и отмечено как любимое"), priceMin/priceMax in ${profile.currency}, searchQuery (what to type
-into a marketplace search, in ${LANGUAGE[profile.locale]}), match (0–100, how sure you are they will love it), basedOn
+into a Wildberries or Ozon search: always in Russian, whatever the language above, 2–5 words, no brands), match (0–100, how sure you are they will love it), basedOn
 (which signal mattered most: wishlist, interests, swipes or budget).`,
   });
 

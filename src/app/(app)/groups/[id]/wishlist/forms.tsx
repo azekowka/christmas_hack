@@ -41,11 +41,13 @@ function ItemFields({ state }: { state: ActionState }) {
   }
 
   function fetchPreview(link = url) {
-    if (!/^https?:\/\//i.test(link.trim()) || fetching) return;
+    // a link, or a WB article number copied from the card
+    if (!/^https?:\/\/|^\D{0,12}\d{6,12}$/i.test(link.trim()) || fetching) return;
     setError(null);
     startFetching(async () => {
       const res = await previewProductLink(link.trim());
       if (!res.preview) return setError(res.error ?? t.wishlist.previewFailed);
+      if (res.url) setUrl(res.url);
       setPreview(res.preview);
       setTitle(res.preview.title);
     });
@@ -58,8 +60,9 @@ function ItemFields({ state }: { state: ActionState }) {
           <Input
             id="url"
             name="url"
-            type="url"
+            type="text"
             inputMode="url"
+            autoComplete="off"
             placeholder={t.wishlist.itemUrlPlaceholder}
             maxLength={2000}
             value={url}

@@ -21,6 +21,9 @@ import { LetterSheet, Postmark } from "../wishlist/letter";
 import { GiftIdeas, RecipientTaste } from "./gift-helper";
 import { GiftPicks } from "./gift-picks";
 import { giftPicksEnabled } from "@/lib/ai/gift-picks";
+import { fromProductRow } from "@/lib/products/store";
+import { toProductView } from "@/lib/products/view";
+import { SavedProducts } from "./saved-products";
 import "./recipient.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -70,6 +73,25 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
       .limit(1)
       .maybeSingle(),
   ]);
+  // RLS: products I set aside, only for my current recipient
+  const { data: saves } = await supabase
+    .from("santa_product_saves")
+    .select("product_key")
+    .eq("group_id", id)
+    .eq("receiver_id", recipient.user_id)
+    .order("created_at", { ascending: false });
+  const savedKeys = (saves ?? []).map((s) => s.product_key);
+  const { data: savedRows } = savedKeys.length
+    ? await supabase
+        .from("marketplace_products")
+        .select("key, marketplace, external_id, title, brand, price, old_price, currency, rating, reviews, image_url, url, updated_at")
+        .in("key", savedKeys)
+    : { data: [] };
+  const savedByKey = new Map((savedRows ?? []).flatMap((r) => fromProductRow(r) ?? []).map((p) => [p.key, p]));
+  const saved = savedKeys.flatMap((k) => {
+    const p = savedByKey.get(k);
+    return p ? [toProductView(p, { currency: group.currency, budget: group.budget })] : [];
+  });
   const parsedIdeas = GiftIdeaListSchema.safeParse(ideaRun?.ideas);
   const ideas: GiftIdea[] = parsedIdeas.success ? parsedIdeas.data : [];
   const photoUrl = me.gift_photo_path ? photos.get(me.gift_photo_path) : undefined;
@@ -236,7 +258,14 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         <p className="wl-sig">{recipient.display_name}</p>
       </LetterSheet>
 
-      <RecipientTaste t={t} locale={locale} currency={group.currency} swipes={swipes} note={info?.swipe_summary ?? null} />
+      <RecipientTaste
+        t={t}
+        locale={locale}
+        currency={group.currency}
+        swipes={swipes}
+        note={info?.swipe_summary ?? null}
+        roundHref={`/groups/${id}/recipient/products`}
+      />
 
       <GiftIdeas
         t={t}
@@ -246,7 +275,9 @@ export default async function RecipientPage({ params }: PageProps<"/groups/[id]/
         ideas={ideas}
         aiEnabled={isAiEnabled()}
         thinProfile={thinProfile}
+        savedKeys={savedKeys}
       />
+      <SavedProducts groupId={id} locale={locale} saved={saved} />
       {giftPicksEnabled() ? <GiftPicks groupId={id} /> : null}
     </div>
   );

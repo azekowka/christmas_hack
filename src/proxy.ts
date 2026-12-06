@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   "/api/supabase-token", // answers 401 itself; a redirect would hand the browser HTML
   "/privacy",
   "/api/cron",
+  "/api/products/prewarm", // service endpoint, checks CRON_SECRET itself
   "/tg", // Telegram Mini App entry: signs in from initData itself
   "/api/telegram", // bot webhook (secret token) and setup (cron secret)
 ];

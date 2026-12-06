@@ -94,8 +94,10 @@ export async function pickGifts(recipient: Recipient, client: Client = new Anthr
   const seen = new Set<string>();
   const links = found.picks.flatMap((p) => {
     const link = parseShopLink(p.url);
-    const key = link && `${link.shop}:${link.id}`;
-    if (!link || !key || seen.has(key)) return [];
+    // web search is limited to Kaspi and Wildberries; anything else is not a product page we trust
+    if (!link || link.shop === "ozon") return [];
+    const key = `${link.shop}:${link.id}`;
+    if (seen.has(key)) return [];
     seen.add(key);
     return [{ ...p, link }];
   });

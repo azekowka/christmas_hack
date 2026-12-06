@@ -1,16 +1,19 @@
-import { ChartBar, ChevronLeft, Gift, Lock, PenLine, Star, Trash2, X } from "lucide-react";
+import { ChartBar, ChevronLeft, Gift, Layers, Lock, PenLine, ShoppingBag, Star, Trash2, X } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionButton } from "@/components/action-form";
 import { Badge, Card, CardTitle, EmptyState, Label9, LinkButton, PageTitle, ProgressBar } from "@/components/ui";
+import { ProductStrip } from "@/components/product-strip";
 import { giftsExtra } from "@/i18n/extra/gifts";
+import { productsExtra } from "@/i18n/extra/products";
 import { getI18n, getT } from "@/i18n/server";
 import { isAiEnabled } from "@/lib/ai/claude";
 import { formatMoney } from "@/lib/format";
 import { getGroupContext } from "@/lib/groups";
 import { categoryWeights, isGiftCategory, rankLikes } from "@/lib/gifts/deck";
 import { loadSwipes } from "@/lib/gifts/profile";
+import { productQueryFor } from "@/lib/products/queries";
 import type { GiftCategory } from "@/lib/gifts/types";
 import { addSwipeToWishlist, resetSwipes, undoSwipe } from "../../../gift-actions";
 import { GiftSwatch } from "../gift-art";
@@ -24,6 +27,7 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
   const { id } = await params;
   const { t, locale } = await getI18n();
   const x = giftsExtra[locale];
+  const px = productsExtra[locale];
   const { group, user, supabase } = await getGroupContext(id);
   const [swipes, { data: items }, { data: info }] = await Promise.all([
     loadSwipes(supabase, id, user.id),
@@ -32,6 +36,8 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
   ]);
 
   const liked = rankLikes(swipes);
+  // outings (cinema, a workshop) are not something to buy on a marketplace
+  const productLikes = liked.filter((s) => s.category !== "experience");
   const disliked = swipes.filter((s) => s.verdict === "dislike").reverse();
   const weights = categoryWeights(swipes);
   const categories = (Object.entries(weights) as [GiftCategory, number][])
@@ -181,6 +187,37 @@ export default async function SwipeResultsPage({ params }: PageProps<"/groups/[i
               </div>
             </div>
           </div>
+
+          {productLikes.length > 0 ? (
+            <Card className="lay [--d:200ms]">
+              <CardTitle icon={<ShoppingBag />}>{px.likesTitle}</CardTitle>
+              <p className="mb-3 text-sm text-muted">{px.roundCtaText}</p>
+              <LinkButton href={`/groups/${id}/swipe/products`} variant="primary" className="mb-4 w-full">
+                <Layers className="size-4" aria-hidden />
+                {px.roundCta}
+              </LinkButton>
+              <p className="mb-1 text-sm text-muted">{px.likesText}</p>
+              {productLikes.slice(0, 6).map((s) => (
+                <ProductStrip
+                  key={s.card_key}
+                  groupId={id}
+                  query={productQueryFor(s.card_key, s.title)}
+                  mode="wishlist"
+                  heading={
+                    <span className="flex items-center gap-2.5">
+                      <GiftSwatch seed={s.card_key} category={s.category} size={34} />
+                      <span className="min-w-0">
+                        <span className="block truncate font-display font-black text-pine-950">{s.title}</span>
+                        <span className="block font-mono text-xs text-muted">
+                          {money(s.price_min)} – {money(s.price_max)}
+                        </span>
+                      </span>
+                    </span>
+                  }
+                />
+              ))}
+            </Card>
+          ) : null}
 
           <div className="grid gap-3 pt-1 sm:grid-cols-2">
             <LinkButton href={`/groups/${id}/swipe`} variant="primary">
